@@ -151,11 +151,12 @@ export default function ZuperiorTerminal(){
     try{
       const requestedSymbol=new URLSearchParams(window.location.search).get("symbol")?.toUpperCase();
       if(requestedSymbol)setSelectedSymbol(requestedSymbol);
-      let session=window.localStorage.getItem("zuperior-demo-session")||"";
-      if(session.length<32){
-        session=window.crypto.randomUUID().replace(/-/g,"")+window.crypto.randomUUID().replace(/-/g,"");
-        window.localStorage.setItem("zuperior-demo-session",session);
-      }
+      // Keep the terminal and portal on one paper account. Prefer the legacy terminal token
+      // so existing terminal orders and trade history remain attached to the same account.
+      let session=window.localStorage.getItem("zuperior-demo-session")||window.localStorage.getItem("zuperior-session")||"";
+      if(session.length<32)session=window.crypto.randomUUID().replace(/-/g,"")+window.crypto.randomUUID().replace(/-/g,"");
+      window.localStorage.setItem("zuperior-demo-session",session);
+      window.localStorage.setItem("zuperior-session",session);
       setToken(session);
     }catch{
       setError("This browser does not allow local storage. Enable site storage to create a trading session.");

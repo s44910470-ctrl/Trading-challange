@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, BarChart3, BellRing, CalendarDays, Check, ChevronRight, Globe2, LayoutGrid, LineChart, Menu, ShieldCheck, Smartphone, Sparkles, TrendingUp, Wallet, Zap } from "lucide-react";
+import { ArrowRight, ArrowUpRight, BarChart3, BellRing, CalendarDays, Check, ChevronRight, Clock, Gauge, Globe2, LayoutGrid, LineChart, Menu, BookOpen, RefreshCw, ShieldCheck, SlidersHorizontal, Smartphone, Sparkles, TrendingUp, Wallet, Zap } from "lucide-react";
 import type { ReactNode } from "react";
 import { MarketExplorer, MarketPulseRail, SmartToolsSuite, LearningHub, DemoDashboard } from "@/components/zuperior-portal";
 
@@ -139,22 +139,14 @@ export function HomePage(){
 }
 
 export function MarketsPage(){
-  const groups=[
-    {title:"Forex",description:"Major and minor currency pairs plus selected crosses.",symbols:["EURUSD","GBPUSD","USDJPY","USDCHF","USDCAD","AUDUSD","NZDUSD","EURGBP","EURJPY","GBPJPY","AUDJPY","USDINR"]},
-    {title:"Stocks",description:"Popular global company shares for market exploration.",symbols:["AAPL","MSFT","NVDA","AMZN","GOOGL","META","TSLA","AVGO","AMD","NFLX","JPM","V"]},
-    {title:"Commodities",description:"Precious metals, energy and selected agricultural markets.",symbols:["XAUUSD","XAGUSD","USOIL","UKOIL","NATGAS","COPPER","CORN","WHEAT","COFFEE","SUGAR"]},
-    {title:"Indices",description:"Major global equity and volatility benchmarks.",symbols:["US30","US500","NAS100","GER40","UK100","JP225","AUS200","HK50","NIFTY50","BANKNIFTY","SENSEX"]},
-    {title:"Crypto",description:"Popular digital-asset pairs quoted against the US dollar.",symbols:["BTCUSD","ETHUSD","SOLUSD","XRPUSD","BNBUSD","ADAUSD","DOGEUSD","AVAXUSD","LINKUSD","DOTUSD"]},
-  ];
-  return <MarketingShell active="Markets"><PageHero eyebrow="MARKET ACCESS" title={<>Explore global<br/><em>markets in one place.</em></>} description="Browse Forex, stocks, commodities, indices and crypto instruments from one demo trading terminal. Available prices may be delayed or indicative." >
-    <Link href="/terminal/" className="header-cta large">Open Market Watch <ArrowUpRight size={15}/></Link></PageHero>
-    <section className="section-pad"><div className="marketing-container"><SectionHeading eyebrow="EXPLORE MARKETS" title={<>100+ instruments.<br/><em>One trading workspace.</em></>} body="Select a category to explore representative symbols, then open the demo terminal to view the full searchable catalogue."/ >
-      <div className="market-groups">{groups.map((g,i)=><div className="market-group" key={g.title}><div className="market-group-head"><div><span>0{i+1}</span><h3>{g.title}</h3></div><p>{g.description}</p></div><div className="symbol-chips">{g.symbols.map(s=><Link href={"/terminal/?symbol="+s} key={s}>{s}<ArrowUpRight size={11}/></Link>)}</div></div>)}</div>
-      <div className="notice-strip"><InfoIcon/> Quotes, spreads, contract sizes and leverage are simulated or indicative. They are not exchange or broker execution prices.</div>
-    </div></section>
+  return <MarketingShell active="Markets">
+    <PageHero eyebrow="GLOBAL MARKET ACCESS" title={<>One search.<br/><em>Every asset class.</em></>} description="Explore the complete Zuperior demo catalogue. Search by symbol or asset name, filter by market, build your watchlist and open any instrument in the terminal.">
+      <Link href="/terminal/" className="header-cta large">Open Trading Terminal <ArrowUpRight size={15}/></Link>
+    </PageHero>
+    <section className="section-pad"><div className="marketing-container"><MarketExplorer/></div></section>
+    <section className="section-pad muted-section"><div className="marketing-container"><div className="market-data-note"><div><span className="portal-eyebrow">MARKET DATA TRANSPARENCY</span><h2>Know what your quote <em>represents.</em></h2><p>Indicative prices are supplied by a third-party market-data source and may be delayed, stale or unavailable. They are not executable broker prices. The terminal blocks new demo orders when the required quote is stale.</p></div><Link href="/terminal/" className="header-cta large">Open the terminal <ArrowUpRight size={14}/></Link></div></div></section>
   </MarketingShell>;
 }
-function InfoIcon(){return <span className="notice-info">i</span>}
 
 export function PlatformsPage(){
   return <MarketingShell active="Platforms"><PageHero eyebrow="TRADING PLATFORMS" title={<>A modern way<br/><em>to trade the markets.</em></>} description="Use the Zuperior-style web terminal with integrated TradingView charts, market watch and account tools. This recreation is demo-only." >

@@ -161,7 +161,7 @@ const INSTRUMENTS: Instrument[] = [
 ];
 const bySymbol = new Map(INSTRUMENTS.map(x => [x.symbol,x]));
 const defaultWatchlist = ["EURUSD","GBPUSD","USDJPY","XAUUSD","NAS100","US30","BTCUSD"];
-const publicInstrument = (i:Instrument) => ({symbol:i.symbol,name:i.name,category:i.category,precision:i.precision,leverage:i.leverage,contractSize:i.contractSize});
+const publicInstrument = (i:Instrument) => ({symbol:i.symbol,name:i.name,category:i.category,precision:i.precision,leverage:i.leverage,contractSize:i.contractSize,quoteCurrency:i.quoteCurrency,conversionSymbol:i.conversionSymbol,conversionInverted:i.conversionInverted});
 
 function supabase() {
   const url=Deno.env.get("SUPABASE_URL");

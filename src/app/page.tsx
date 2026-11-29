@@ -5,7 +5,7 @@ import {
   Activity, ArrowDownRight, ArrowUpRight, BarChart3, Check, ChevronDown, Clock3,
   Crown, Download, History, LogOut, Moon, Pause, Play, RefreshCw, RotateCcw, Settings,
   Shield, Sun, TrendingUp, Trophy, Wallet, X, Maximize2, LineChart,
-  ChartCandlestick, SlidersHorizontal, BookOpen, Save, Trash2, PencilLine, ImagePlus, Search
+  ChartCandlestick, SlidersHorizontal, BookOpen, Save, Trash2, PencilLine, ImagePlus, Search, Briefcase, Info, Menu, Zap
 } from "lucide-react";
 
 type Quote={mid:number;bid:number;ask:number;spread:number;source:string;price_as_of:string;is_stale:boolean;received_at:string};
@@ -134,12 +134,13 @@ function ChartPositionOverlay({trades,quote,onClose,busy}:{trades:PaperTrade[];q
 export default function Home(){
   const [code,setCode]=useState(""),[inputCode,setInputCode]=useState(""),[state,setState]=useState<ArenaState|null>(null);
   const [candles,setCandles]=useState<Candle[]>([]),[chartSource,setChartSource]=useState(""),[chartMode,setChartMode]=useState<"tradingview"|"arena">("tradingview");
-  const [timeframe,setTimeframe]=useState("5m"),[tab,setTab]=useState<Tab>("Trade"),[theme,setTheme]=useState<"dark"|"light">("dark");
+  const [timeframe,setTimeframe]=useState("1m"),[tab,setTab]=useState<Tab>("Trade"),[theme,setTheme]=useState<"dark"|"light">("dark");
   const [busy,setBusy]=useState(false),[refreshing,setRefreshing]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
   const [lots,setLots]=useState("0.01"),[orderType,setOrderType]=useState<"MARKET"|"LIMIT"|"STOP">("MARKET"),[trigger,setTrigger]=useState(""),[sl,setSl]=useState(""),[tp,setTp]=useState(""),[optionsOpen,setOptionsOpen]=useState(true);
   const [filter,setFilter]=useState<"all"|"open"|"pending"|"closed">("all"),[tick,setTick]=useState(Date.now()),[installPrompt,setInstallPrompt]=useState<any>(null),[chartFullscreen,setChartFullscreen]=useState(false);
   const [instrumentSymbol,setInstrumentSymbol]=useState("XAUUSD"),[instrumentQuery,setInstrumentQuery]=useState(""),[instrumentPickerOpen,setInstrumentPickerOpen]=useState(false);
-  const [tradePopupOpen,setTradePopupOpen]=useState(false);
+  const [tradePopupOpen,setTradePopupOpen]=useState(false),[selectedOrderSide,setSelectedOrderSide]=useState<"BUY"|"SELL">("BUY");
+  const [chartInfoTab,setChartInfoTab]=useState<"Chart"|"Info">("Chart"),[menuOpen,setMenuOpen]=useState(false);
   const [journalEntries,setJournalEntries]=useState<JournalEntry[]>([]);
   const [journalDraft,setJournalDraft]=useState<JournalDraft>(newJournalDraft);
   const [journalEditingId,setJournalEditingId]=useState<string|null>(null);
@@ -169,6 +170,7 @@ export default function Home(){
   const clock=String(Math.floor(secondsLeft/3600)).padStart(2,"0")+":"+String(Math.floor(secondsLeft%3600/60)).padStart(2,"0")+":"+String(secondsLeft%60).padStart(2,"0");
   const running=state?.competition.status==="running"&&!state.competition.is_paused,isAdmin=state?.role==="admin";
   const risk=state?.risk||null;
+  const quickTradeAvailable=isGoldTradeable&&!isAdmin&&running&&Boolean(state?.quote&&!state.quote.is_stale)&&risk?.can_trade===true;
   const validLots=Number.isFinite(Number(lots))&&Number(lots)>=0.01&&Number(lots)<=5;
   const validTrigger=orderType==="MARKET"||(Number.isFinite(Number(trigger))&&Number(trigger)>0);
   const riskPreview=(side:"BUY"|"SELL")=>{
@@ -202,7 +204,7 @@ export default function Home(){
   const nav:{name:Tab;label:string;icon:React.ReactNode}[]=[{name:"Trade",label:"Trade",icon:<ChartCandlestick size={18}/>},{name:"Performance",label:"Performance",icon:<BarChart3 size={18}/>},{name:"Positions",label:"Positions",icon:<Activity size={18}/>},{name:"History",label:"History",icon:<History size={18}/>},...(isAdmin?[]:[{name:"Risk" as Tab,label:"Risk",icon:<Shield size={18}/>},{name:"Journal" as Tab,label:"Journal",icon:<BookOpen size={18}/>}]),{name:"Arena",label:"Arena",icon:<Trophy size={18}/> }];
 
   const login=async(e:React.FormEvent)=>{e.preventDefault();const value=inputCode.trim();if(!value)return;setBusy(true);setError("");try{const data=await request<ArenaState>(value,{action:"state"});sessionStorage.setItem("zuperior-arena-code",value);setCode(value);setState(data);setInputCode("");setTab("Trade");setNotice("Welcome to Zuperior Arena.");}catch(err){setError(err instanceof Error?err.message:"Invalid invite code");}finally{setBusy(false);}};
-  const logout=()=>{sessionStorage.removeItem("zuperior-arena-code");setCode("");setState(null);setCandles([]);setJournalEntries([]);setJournalDraft(newJournalDraft());setJournalEditingId(null);setNotice("");setError("");setChartFullscreen(false);setTradePopupOpen(false);setInstrumentSymbol("XAUUSD");};
+  const logout=()=>{sessionStorage.removeItem("zuperior-arena-code");setCode("");setState(null);setCandles([]);setJournalEntries([]);setJournalDraft(newJournalDraft());setJournalEditingId(null);setNotice("");setError("");setChartFullscreen(false);setTradePopupOpen(false);setInstrumentSymbol("XAUUSD");setMenuOpen(false);};
   const doAction=async(body:Record<string,unknown>,success:string)=>{if(!code)return;setBusy(true);setError("");setNotice("");try{const data=await request<any>(code,body);if(data.state)setState(data.state);else if(data.role)setState(data as ArenaState);else await refresh(code);setNotice(success);}catch(e){setError(e instanceof Error?e.message:"Action failed");}finally{setBusy(false);}};
   const placeOrder=(side:"BUY"|"SELL")=>{if(!isGoldTradeable||!state?.quote)return;void doAction({action:"place_order",side,order_type:orderType,lots:Number(lots),trigger_price:trigger||null,stop_loss:sl||null,take_profit:tp||null},orderType==="MARKET"?side+" paper position opened.":side+" pending order placed.");};
   const modifyTrade=(id:string,stop_loss:string,take_profit:string,trigger_price:string)=>void doAction({action:"modify_trade",trade_id:id,stop_loss,take_profit,trigger_price},"Order protection / pending price updated.");
@@ -216,48 +218,103 @@ export default function Home(){
   if(!state)return <main className="login-screen" data-theme={theme}><div className="login-orb orb-one"/><div className="login-orb orb-two"/><div className="login-card"><div className="brand-mark"><Trophy size={24}/></div><div className="eyebrow">PRIVATE XAUUSD PAPER TRADING</div><h1>ZUPERIOR <span>ARENA</span></h1><p className="login-copy">A private 1v1 gold trading challenge. No broker. No real funds. Just your strategy.</p><div className="login-stats"><div><b>$50</b><small>Virtual balance</small></div><div><b>48H</b><small>Challenge limit</small></div><div><b>1v1</b><small>Private arena</small></div></div><form onSubmit={login} className="login-form"><label htmlFor="invite">Your private invite code</label><input id="invite" value={inputCode} onChange={e=>setInputCode(e.target.value)} placeholder="Paste your private invite code" autoComplete="off" spellCheck={false}/><button className="btn btn-primary btn-wide" disabled={busy||!inputCode.trim()}>{busy?<RefreshCw className="spin" size={17}/>:<Shield size={17}/>} Enter arena</button></form>{error&&<div className="alert error">{error}</div>}<div className="login-foot"><Shield size={13}/> Invite-only access · Virtual funds only · Private trades</div></div></main>;
 
   return <main className="app-shell terminal-app" data-theme={theme}>
-    <header className="topbar"><div className="brand-lockup"><div className="brand-mark small"><Trophy size={18}/></div><div><div className="brand-name">ZUPERIOR <span>ARENA</span></div><div className="brand-caption">XAUUSD PAPER TERMINAL</div></div></div><div className="topbar-right"><div className={cls("market-chip",state.quote&&!state.quote.is_stale?"live":"stale")}><i/>{state.quote&&!state.quote.is_stale?"XAU EXECUTION LIVE":"XAU FEED DELAYED"}</div><button className="icon-btn" onClick={()=>setTab("Settings")} aria-label="Settings"><Settings size={17}/></button><button className="icon-btn theme-btn" onClick={()=>setTheme(theme==="dark"?"light":"dark")} aria-label="Toggle theme">{theme==="dark"?<Sun size={17}/>:<Moon size={17}/>}</button><button className="profile-chip" onClick={logout}><span className="avatar">{isAdmin?"A":me?.display_name.slice(0,1)||"T"}</span><span>{isAdmin?"Admin":me?.display_name||"Trader"}</span><LogOut size={13}/></button></div></header>
-    <div className="workspace">
+    {tab==="Trade"?<>
+    <header className="arena-account-bar">
+      <div className="arena-account-lockup">
+        <div className="arena-lightning-mark"><Zap size={22} fill="currentColor"/></div>
+        <div className="arena-account-meta">
+          <div className="arena-account-line"><span className="arena-demo-badge">DEMO</span><span>micro · paper account</span></div>
+          <button className="arena-balance-button" onClick={()=>setTab("Performance")} aria-label="Open account performance">
+            <b>{fmt(me?.balance??50)} USD</b><ChevronDown size={15}/>
+          </button>
+        </div>
+      </div>
+      <div className="arena-account-actions">
+        <button className="arena-challenge-button" onClick={()=>setTab("Arena")}>Challenge</button>
+        <button className="arena-menu-button" onClick={()=>setMenuOpen(v=>!v)} aria-label={menuOpen?"Close menu":"Open menu"}>{menuOpen?<X size={25}/>:<Menu size={27}/>}</button>
+      </div>
+    </header>
+    <div className="arena-instrument-bar">
+      <div className="instrument-picker-wrap arena-instrument-picker">
+        <button type="button" className="arena-instrument-trigger" onClick={()=>setInstrumentPickerOpen(v=>!v)} aria-expanded={instrumentPickerOpen} aria-label="Search instruments">
+          <span className="arena-pair-mark"><span>Au</span><i>US</i></span>
+          <b>{selectedInstrument.symbol}</b><ChevronDown size={18}/>
+        </button>
+        {instrumentPickerOpen&&<div className="instrument-popover arena-instrument-popover">
+          <div className="instrument-search"><Search size={16}/><input autoFocus value={instrumentQuery} onChange={e=>setInstrumentQuery(e.target.value)} placeholder="Search Forex, indices, gold..." aria-label="Search instruments"/><button type="button" onClick={()=>{setInstrumentPickerOpen(false);setInstrumentQuery("");}} aria-label="Close instrument search"><X size={14}/></button></div>
+          <div className="instrument-results">
+            {(["Metals","Forex","Indices"] as InstrumentGroup[]).map(group=>{const items=filteredInstruments.filter(item=>item.group===group);return items.length>0?<div className="instrument-group" key={group}><div className="instrument-group-title">{group}</div>{items.map(item=><button type="button" key={item.symbol} className={cls("instrument-row",instrumentSymbol===item.symbol&&"selected")} onClick={()=>{setInstrumentSymbol(item.symbol);setInstrumentPickerOpen(false);setInstrumentQuery("");setChartInfoTab("Chart");if(item.symbol!=="XAUUSD"){setChartMode("tradingview");setTradePopupOpen(false);}}}><span className="instrument-row-symbol">{item.symbol}</span><span className="instrument-row-details"><b>{item.name}</b><small>{item.description}</small></span>{instrumentSymbol===item.symbol&&<Check size={15}/>}</button>)}</div>:null;})}
+            {filteredInstruments.length===0&&<div className="instrument-no-results">No instruments match “{instrumentQuery}”.</div>}
+          </div>
+          <div className="instrument-popover-foot">Chart pricing by TradingView · Supabase paper orders currently support XAUUSD only</div>
+        </div>}
+      </div>
+      <div className={cls("arena-floating-pnl",floating>=0?"positive":"negative")}>{floating>=0?"+":""}{fmt(floating)}</div>
+      <button className="arena-instrument-action" onClick={()=>setTab("Positions")} aria-label="Open positions"><Briefcase size={23}/>{active.length>0&&<i>{active.filter(t=>t.status==="open").length}</i>}</button>
+      <button className="arena-instrument-action" onClick={()=>setTab("Settings")} aria-label="Settings"><Settings size={24}/></button>
+    </div>
+    <div className="arena-chart-tabs" role="tablist" aria-label="Market view">
+      <button type="button" className={chartInfoTab==="Chart"?"active":""} onClick={()=>setChartInfoTab("Chart")} role="tab" aria-selected={chartInfoTab==="Chart"}><BarChart3 size={18}/>Chart</button>
+      <button type="button" className={chartInfoTab==="Info"?"active":""} onClick={()=>setChartInfoTab("Info")} role="tab" aria-selected={chartInfoTab==="Info"}><Info size={17}/>Info</button>
+    </div>
+  </>:<header className="topbar"><div className="brand-lockup"><div className="brand-mark small"><Trophy size={18}/></div><div><div className="brand-name">ZUPERIOR <span>ARENA</span></div><div className="brand-caption">XAUUSD PAPER TERMINAL</div></div></div><div className="topbar-right"><div className={cls("market-chip",state.quote&&!state.quote.is_stale?"live":"stale")}><i/>{state.quote&&!state.quote.is_stale?"XAU EXECUTION LIVE":"XAU FEED DELAYED"}</div><button className="icon-btn" onClick={()=>setTab("Settings")} aria-label="Settings"><Settings size={17}/></button><button className="icon-btn theme-btn" onClick={()=>setTheme(theme==="dark"?"light":"dark")} aria-label="Toggle theme">{theme==="dark"?<Sun size={17}/>:<Moon size={17}/>}</button><button className="profile-chip" onClick={logout}><span className="avatar">{isAdmin?"A":me?.display_name.slice(0,1)||"T"}</span><span>{isAdmin?"Admin":me?.display_name||"Trader"}</span><LogOut size={13}/></button></div></header>}
+    {tab==="Trade"&&menuOpen&&<div className="arena-menu-backdrop" onClick={e=>{if(e.target===e.currentTarget)setMenuOpen(false);}}>
+      <nav className="arena-menu-drawer" aria-label="Arena menu">
+        <div className="arena-menu-heading"><div className="arena-lightning-mark"><Zap size={18} fill="currentColor"/></div><div><b>ZUPERIOR ARENA</b><small>PRIVATE PAPER TERMINAL</small></div><button onClick={()=>setMenuOpen(false)} aria-label="Close menu"><X size={18}/></button></div>
+        {nav.map(n=><button key={n.name} className={cls("arena-menu-link",tab===n.name&&"selected")} onClick={()=>{setMenuOpen(false);setTab(n.name);}}>{n.icon}<span>{n.label}</span><ChevronDown size={14}/></button>)}
+        <button className="arena-menu-link" onClick={()=>{setMenuOpen(false);setTab("Settings");}}><Settings size={18}/><span>Settings</span><ChevronDown size={14}/></button>
+        <div className="arena-menu-bottom"><span>{isAdmin?"Administrator":me?.display_name||"Trader"}</span><button onClick={logout}><LogOut size={16}/> Sign out</button></div>
+      </nav>
+    </div>}
+    <div className={cls("workspace",tab==="Trade"&&"trade-workspace")}>
       <aside className="sidebar"><div className="side-label">WORKSPACE</div>{nav.map(n=><button key={n.name} onClick={()=>setTab(n.name)} className={cls("side-link",tab===n.name&&"selected")}>{n.icon}<span>{n.label}</span>{n.name==="Positions"&&active.length>0&&<b>{active.length}</b>}</button>)}<button className={cls("side-link",tab==="Settings"&&"selected")} onClick={()=>setTab("Settings")}><Settings size={18}/><span>Settings</span></button><div className="sidebar-bottom"><div className="challenge-badge"><span className="pulse-dot"/><div><b>{state.competition.status==="draft"?"WAITING TO START":state.competition.status==="completed"?"ROUND COMPLETED":state.competition.is_paused?"PAUSED":"CHALLENGE LIVE"}</b><small>{state.competition.status==="running"?clock:"48-hour private round"}</small></div></div><div className="sidebar-footer">PRIVATE PAPER ENVIRONMENT<br/>© ZUPERIOR ARENA</div></div></aside>
       <section className="main-content">
         {(error||notice)&&<div className={cls("alert",error?"error":"success")}>{error?<X size={16}/>:<Check size={16}/>}<span>{error||notice}</span><button onClick={()=>{setError("");setNotice("");}}><X size={15}/></button></div>}
 
         {tab==="Trade"&&<div className="trade-screen">
-          <div className="terminal-intro"><div><span className="terminal-kicker">MARKET TERMINAL</span><h1>{selectedInstrument.symbol} <small>{selectedInstrument.name}</small></h1></div><div className="terminal-session"><span className={cls("session-led",isGoldTradeable&&state.quote&&!state.quote.is_stale?"up":"delayed")}/><b>{isGoldTradeable?(state.quote&&!state.quote.is_stale?"EXECUTION FEED LIVE":"EXECUTION FEED DELAYED"):"TRADINGVIEW CHART"}</b><small>{isGoldTradeable?(state.quote?.source||"Awaiting quote"):"Chart-only market · no simulator orders"}</small></div></div>
-          {isGoldTradeable&&state.quote?.is_stale&&<div className="alert warning"><Clock3 size={15}/> Gold price is delayed. New orders are disabled until a fresh quote is available.</div>}
-          <div className={cls("terminal-chart-card",chartFullscreen&&"chart-fullscreen")}>
-            <div className="chart-toolbar"><div className="chart-tabs">
-                <div className="instrument-picker-wrap">
-                  <button type="button" className="instrument-trigger" onClick={()=>setInstrumentPickerOpen(v=>!v)} aria-expanded={instrumentPickerOpen} aria-label="Search instruments">
-                    <span className="instrument-symbol-badge">{selectedInstrument.group==="Indices"?"IDX":selectedInstrument.group==="Metals"?"Au":"FX"}</span>
-                    <span className="instrument-trigger-copy"><b>{selectedInstrument.symbol}</b><small>{selectedInstrument.name}</small></span><ChevronDown size={14}/>
-                  </button>
-                  {instrumentPickerOpen&&<div className="instrument-popover">
-                    <div className="instrument-search"><Search size={16}/><input autoFocus value={instrumentQuery} onChange={e=>setInstrumentQuery(e.target.value)} placeholder="Search Forex, indices, gold..." aria-label="Search instruments"/><button type="button" onClick={()=>{setInstrumentPickerOpen(false);setInstrumentQuery("");}} aria-label="Close instrument search"><X size={14}/></button></div>
-                    <div className="instrument-results">
-                      {(["Metals","Forex","Indices"] as InstrumentGroup[]).map(group=>{const items=filteredInstruments.filter(item=>item.group===group);return items.length>0?<div className="instrument-group" key={group}><div className="instrument-group-title">{group}</div>{items.map(item=><button type="button" key={item.symbol} className={cls("instrument-row",instrumentSymbol===item.symbol&&"selected")} onClick={()=>{setInstrumentSymbol(item.symbol);setInstrumentPickerOpen(false);setInstrumentQuery("");if(item.symbol!=="XAUUSD"){setChartMode("tradingview");setTradePopupOpen(false);}}}><span className="instrument-row-symbol">{item.symbol}</span><span className="instrument-row-details"><b>{item.name}</b><small>{item.description}</small></span>{instrumentSymbol===item.symbol&&<Check size={15}/>}</button>)}</div>:null;})}
-                      {filteredInstruments.length===0&&<div className="instrument-no-results">No instruments match “{instrumentQuery}”.</div>}
-                    </div>
-                    <div className="instrument-popover-foot">Market charts by TradingView · Simulator orders currently support XAUUSD</div>
-                  </div>}
-                </div>
-                <button className={chartMode==="tradingview"?"active":""} onClick={()=>setChartMode("tradingview")}>TradingView</button>
-                <button className={chartMode==="arena"?"active":""} disabled={!isGoldTradeable} onClick={()=>setChartMode("arena")}>Arena chart</button>
-              </div><div className="chart-controls"><div className="timeframes">{["1m","5m","15m","1h","4h"].map(tf=><button key={tf} onClick={()=>setTimeframe(tf)} className={timeframe===tf?"active":""}>{tf.toUpperCase()}</button>)}</div><button className="chart-icon-btn" onClick={()=>void toggleFullscreen()} title="Fullscreen chart"><Maximize2 size={16}/></button><button className="chart-icon-btn" onClick={()=>void loadChart()} title="Refresh Arena chart" disabled={!isGoldTradeable}><RefreshCw size={15}/></button>{chartFullscreen&&<button className="chart-icon-btn close-fullscreen" onClick={()=>{void toggleFullscreen();setChartFullscreen(false);}}><X size={17}/></button>}</div></div>
-            <div className="chart-canvas">{chartMode==="tradingview"?<iframe className="tv-frame" title={"TradingView "+selectedInstrument.symbol+" chart"} src={"https://www.tradingview.com/widgetembed/?symbol="+encodeURIComponent(selectedInstrument.tvSymbol)+"&interval="+({"1m":"1","5m":"5","15m":"15","1h":"60","4h":"240"} as Record<string,string>)[timeframe]+"&hidesidetoolbar=0&symboledit=0&saveimage=0&toolbarbg=11151d&studies=[]&theme="+(theme==="dark"?"dark":"light")+"&style=1&timezone=Asia%2FKolkata&withdateranges=1&hideideas=1&locale=en"} loading="lazy" allowFullScreen/>:<CandleChart candles={candles} quote={state.quote}/>}
-              {isGoldTradeable?<ChartPositionOverlay trades={active} quote={state.quote} onClose={id=>void doAction({action:"close_trade",trade_id:id},"Position closed.")} busy={busy}/>:<div className="chart-view-note"><ChartCandlestick size={14}/><span>{selectedInstrument.symbol} chart preview · Simulator execution remains XAUUSD</span></div>}
+          {chartInfoTab==="Chart"?<>
+            {isGoldTradeable&&state.quote?.is_stale&&<div className="arena-feed-warning"><Clock3 size={13}/> Gold price delayed · paper orders are paused until a fresh quote returns</div>}
+            <div className={cls("arena-chart-stage",chartFullscreen&&"chart-fullscreen")}>
+              <div className="chart-canvas arena-chart-canvas">
+                {chartMode==="tradingview"?<iframe className="tv-frame" title={"TradingView "+selectedInstrument.symbol+" chart"} src={"https://www.tradingview.com/widgetembed/?symbol="+encodeURIComponent(selectedInstrument.tvSymbol)+"&interval="+({"1m":"1","5m":"5","15m":"15","1h":"60","4h":"240"} as Record<string,string>)[timeframe]+"&hidesidetoolbar=0&symboledit=0&saveimage=0&toolbarbg=05070c&studies=[]&theme=dark&style=1&timezone=Asia%2FKolkata&withdateranges=1&hideideas=1&locale=en"} loading="lazy" allowFullScreen/>:<CandleChart candles={candles} quote={isGoldTradeable?state.quote:null}/>}
+                {isGoldTradeable?<ChartPositionOverlay trades={active} quote={state.quote} onClose={id=>void doAction({action:"close_trade",trade_id:id},"Position closed.")} busy={busy}/>:<div className="chart-view-note"><ChartCandlestick size={14}/><span>{selectedInstrument.symbol} · TradingView chart preview · paper execution unavailable for this instrument</span></div>}
+              </div>
             </div>
-            <div className="chart-footer"><span>{chartMode==="tradingview"?"TRADINGVIEW · "+selectedInstrument.tvSymbol:"ARENA · XAUUSD REFERENCE CANDLES"}</span><span>{!isGoldTradeable?"Chart display only · Supabase paper execution is currently enabled for XAUUSD":chartMode==="tradingview"?"Chart display is independent of simulator execution price":chartSource||"Loading candles"}</span></div>
-          </div>
-          {!chartFullscreen&&<div className="trade-launcher-wrap">
-            <div className="trade-launcher-context"><span className="launcher-symbol">{selectedInstrument.symbol}</span><span>{isGoldTradeable?"Server-checked paper orders":"Chart view · switch to XAUUSD for paper orders"}</span></div>
-            <button type="button" className="trade-launcher" onClick={()=>setTradePopupOpen(true)}><span>New order</span><ArrowUpRight size={16}/></button>
+          </>:<div className="arena-info-screen">
+            <div className="arena-info-title"><span className="terminal-kicker">MARKET INFORMATION</span><b>{selectedInstrument.symbol}</b><small>{selectedInstrument.name}</small></div>
+            <div className="arena-info-grid">
+              <div><small>MARKET TYPE</small><b>{selectedInstrument.group}</b></div>
+              <div><small>TRADINGVIEW SYMBOL</small><b>{selectedInstrument.tvSymbol}</b></div>
+              <div><small>QUOTE SOURCE</small><b>{isGoldTradeable?(state.quote?.source||"Unavailable"):"TradingView chart feed"}</b></div>
+              <div><small>PRICE STATUS</small><b>{isGoldTradeable?(state.quote&&!state.quote.is_stale?"Fresh quote":"Delayed quote"):"Chart preview"}</b></div>
+              <div><small>SELL / BID</small><b>{isGoldTradeable&&state.quote?fmt(state.quote.bid,2):"—"}</b></div>
+              <div><small>BUY / ASK</small><b>{isGoldTradeable&&state.quote?fmt(state.quote.ask,2):"—"}</b></div>
+              <div><small>FLOATING P&L</small><b className={floating>=0?"positive":"negative"}>{cash(floating)}</b></div>
+              <div><small>OPEN POSITIONS</small><b>{active.filter(t=>t.status==="open").length}</b></div>
+              <div><small>ACCOUNT</small><b>{cash(me?.balance??50)}</b></div>
+              <div><small>RISK STATUS</small><b>{risk?.can_trade?"Protected":"Orders locked"}</b></div>
+            </div>
+            {!isGoldTradeable&&<div className="arena-chart-only-note">Forex and index instruments are available as TradingView charts. The existing Supabase order engine remains configured for XAUUSD.</div>}
+            <button type="button" className="arena-info-back" onClick={()=>setChartInfoTab("Chart")}>Back to chart</button>
           </div>}
+          <div className="arena-trade-dock">
+            <div className="arena-quote-buttons">
+              <button type="button" className="arena-quote-card arena-sell-card" disabled={!quickTradeAvailable} onClick={()=>{setSelectedOrderSide("SELL");setTradePopupOpen(true);}}>
+                <span>Sell</span><b>{isGoldTradeable&&state.quote?fmt(state.quote.bid,2):"—"}</b>
+              </button>
+              <button type="button" className="arena-quote-card arena-buy-card" disabled={!quickTradeAvailable} onClick={()=>{setSelectedOrderSide("BUY");setTradePopupOpen(true);}}>
+                <span>Buy</span><b>{isGoldTradeable&&state.quote?fmt(state.quote.ask,2):"—"}</b>
+              </button>
+              <span className="arena-open-count" title="Your open and pending paper orders">{active.length}</span>
+            </div>
+            {!quickTradeAvailable&&<div className="arena-trade-state">{!isGoldTradeable?"Chart preview only · Select XAUUSD for paper orders":isAdmin?"Administrator accounts cannot place participant orders":!running?"Paper trading unlocks when the challenge is started":risk?.blocked_reasons?.[0]||"Paper orders are currently locked"}</div>}
+            <div className="arena-legal-footer"><span>Company</span><i/><span>Terms and Conditions</span><i/><span>Privacy Policy</span></div>
+          </div>
         </div>}
 
         {tab==="Trade"&&tradePopupOpen&&<div className="trade-modal-backdrop" onClick={e=>{if(e.target===e.currentTarget)setTradePopupOpen(false);}}>
           <section className="trade-ticket" role="dialog" aria-modal="true" aria-labelledby="trade-ticket-title">
-            <div className="trade-ticket-header"><div><span className="terminal-kicker">PAPER ORDER</span><h2 id="trade-ticket-title">{isGoldTradeable?"New XAUUSD order":"Instrument preview"}</h2><p>{isGoldTradeable?"Orders are checked against your Supabase risk profile.":"This market is available as a TradingView chart only."}</p></div><button type="button" className="ticket-close" onClick={()=>setTradePopupOpen(false)} aria-label="Close order ticket"><X size={18}/></button></div>
+            <div className="trade-ticket-header"><div><span className="terminal-kicker">PAPER ORDER</span><h2 id="trade-ticket-title">{isGoldTradeable?("New "+selectedOrderSide+" XAUUSD order"):"Instrument preview"}</h2><p>{isGoldTradeable?"Orders are checked against your Supabase risk profile.":"This market is available as a TradingView chart only."}</p></div><button type="button" className="ticket-close" onClick={()=>setTradePopupOpen(false)} aria-label="Close order ticket"><X size={18}/></button></div>
             {isGoldTradeable?<div className="ticket-body">
               <div className="ticket-quote-row"><div><small>SELL / BID</small><b>{state.quote?fmt(state.quote.bid):"—"}</b></div><div className="ticket-market-name"><b>XAUUSD</b><span>Gold / US Dollar</span></div><div><small>BUY / ASK</small><b>{state.quote?fmt(state.quote.ask):"—"}</b></div></div>
               <div className="ticket-order-types"><button type="button" className={orderType==="MARKET"?"active":""} onClick={()=>setOrderType("MARKET")}>Market</button><button type="button" className={orderType==="LIMIT"?"active":""} onClick={()=>setOrderType("LIMIT")}>Limit</button><button type="button" className={orderType==="STOP"?"active":""} onClick={()=>setOrderType("STOP")}>Stop</button></div>
@@ -273,7 +330,7 @@ export default function Home(){
                 <div className="pretrade-risk-grid"><div><small>SELL RISK</small><b>{riskPreview("SELL").plannedRisk==null?"Set valid SL":cash(riskPreview("SELL").plannedRisk)}</b></div><div><small>BUY RISK</small><b>{riskPreview("BUY").plannedRisk==null?"Set valid SL":cash(riskPreview("BUY").plannedRisk)}</b></div><div><small>MAX / TRADE</small><b>{cash((me?.equity||0)*(risk?.profile.max_risk_per_trade_pct||0)/100)}</b></div><div><small>PROJECTED MARGIN</small><b>{Number.isFinite(riskPreview("BUY").projectedMarginPct)?fmt(riskPreview("BUY").projectedMarginPct,1)+"%":"—"}</b></div></div>
                 {risk?.blocked_reasons?.length?<div className="pretrade-risk-warning">{risk.blocked_reasons.join(" · ")}</div>:(!riskPreview("BUY").validStop||!riskPreview("SELL").validStop)&&risk?.profile.require_stop_loss?<div className="pretrade-risk-warning">Set a valid Stop Loss within the {fmt(risk.profile.max_risk_per_trade_pct,1)}% per-trade risk limit.</div>:<div className="pretrade-risk-ok">Server-side risk checks run again before every order.</div>}
               </div>
-              <div className="buy-sell-row ticket-actions"><button className="trade-action sell-action" disabled={!canPlace("SELL")} onClick={()=>placeOrder("SELL")}><span>SELL</span><b>{state.quote?fmt(state.quote.bid):"—"}</b><small>{orderType==="MARKET"?"SELL XAUUSD":"PLACE SELL "+orderType}</small></button><button className="trade-action buy-action" disabled={!canPlace("BUY")} onClick={()=>placeOrder("BUY")}><span>BUY</span><b>{state.quote?fmt(state.quote.ask):"—"}</b><small>{orderType==="MARKET"?"BUY XAUUSD":"PLACE BUY "+orderType}</small></button></div>
+              <div className="buy-sell-row ticket-actions"><button className={cls("trade-action","sell-action",selectedOrderSide==="SELL"&&"selected-order-side")} disabled={!canPlace("SELL")} onClick={()=>placeOrder("SELL")}><span>SELL</span><b>{state.quote?fmt(state.quote.bid):"—"}</b><small>{orderType==="MARKET"?"SELL XAUUSD":"PLACE SELL "+orderType}</small></button><button className={cls("trade-action","buy-action",selectedOrderSide==="BUY"&&"selected-order-side")} disabled={!canPlace("BUY")} onClick={()=>placeOrder("BUY")}><span>BUY</span><b>{state.quote?fmt(state.quote.ask):"—"}</b><small>{orderType==="MARKET"?"BUY XAUUSD":"PLACE BUY "+orderType}</small></button></div>
               {!running&&<div className="trading-state-note">{state.competition.status==="draft"?"Trading unlocks when the administrator starts the 48-hour challenge.":state.competition.is_paused?"Trading is paused by the administrator.":"This competition round has finished."}</div>}
               <div className="trade-disclaimer">Virtual funds only · No real broker or deposits · Prices may be delayed</div>
             </div>:<div className="instrument-locked-state"><div className="locked-icon"><ChartCandlestick size={22}/></div><h3>{selectedInstrument.symbol} chart is ready</h3><p>Search and view Forex and index charts here. The existing Supabase competition validates prices, lot size, margin and risk for <b>XAUUSD</b> only, so orders for {selectedInstrument.symbol} are not enabled yet.</p><button type="button" className="btn btn-primary btn-wide" onClick={()=>{setInstrumentSymbol("XAUUSD");setChartMode("tradingview");setTradePopupOpen(false);}}>Switch to XAUUSD</button></div>}

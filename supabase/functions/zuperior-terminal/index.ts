@@ -2,7 +2,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-demo-token",
+  "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-zuperior-session, x-demo-token",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 const reply = (body: unknown, status = 200) =>
@@ -21,18 +21,19 @@ const clamp = (value: number, min: number, max: number) => Math.min(max, Math.ma
 type Instrument = {
   symbol: string; name: string; category: string; yahoo: string;
   contractSize: number; leverage: number; precision: number;
-  minTick: number; spreadPct: number; quoteCurrency: string;
+  minTick: number; quoteCurrency: string;
   conversionSymbol?: string; conversionInverted?: boolean;
 };
 type Quote = {
-  symbol: string; mid: number; bid: number; ask: number; spread: number;
-  source: string; currency: string; market_state: string;
+  symbol: string; mid: number; bid: number|null; ask: number|null; spread: number|null;
+  source: string; provider: string; data_quality: "live"|"delayed"|"closed"|"stale";
+  currency: string; market_state: string; execution_available: boolean;
   price_as_of: string; received_at: string; is_stale: boolean;
+  change_percent: number|null; day_high: number|null; day_low: number|null; volume: number|null;
 };
 const I = (symbol:string,name:string,category:string,yahoo:string,contractSize:number,leverage:number,precision:number,quoteCurrency="USD",conversionSymbol?:string,conversionInverted=false):Instrument=>({
   symbol,name,category,yahoo,contractSize,leverage,precision,quoteCurrency,conversionSymbol,conversionInverted,
   minTick:precision===5?0.00001:precision===3?0.001:precision===2?0.01:0.1,
-  spreadPct:category==="Forex"?0.00008:category==="Stocks"?0.00035:category==="Crypto"?0.0012:0.00035,
 });
 const INSTRUMENTS: Instrument[] = [
   I("EURUSD","Euro / US Dollar","Forex","EURUSD=X",100000,2000,5),
@@ -162,6 +163,16 @@ const INSTRUMENTS: Instrument[] = [
 const bySymbol = new Map(INSTRUMENTS.map(x => [x.symbol,x]));
 const defaultWatchlist = ["EURUSD","GBPUSD","USDJPY","XAUUSD","NAS100","US30","BTCUSD"];
 const publicInstrument = (i:Instrument) => ({symbol:i.symbol,name:i.name,category:i.category,precision:i.precision,leverage:i.leverage,contractSize:i.contractSize,quoteCurrency:i.quoteCurrency,conversionSymbol:i.conversionSymbol,conversionInverted:i.conversionInverted});
+const twelveDataSymbol = (i:Instrument):string|null => {
+  const commodities:Record<string,string>={XAUUSD:"XAU/USD",XAGUSD:"XAG/USD",USOIL:"WTI/USD",UKOIL:"BRENT/USD",NATGAS:"NATURALGAS/USD",COPPER:"COPPER/USD",CORN:"CORN/USD",WHEAT:"WHEAT/USD",COFFEE:"COFFEE/USD",SUGAR:"SUGAR/USD"};
+  const indices:Record<string,string>={US30:"DJI",US500:"SPX",NAS100:"NDX",VIX:"VIX",GER40:"DAX",UK100:"FTSE",JP225:"NI225",AUS200:"ASX",FRA40:"CAC40",HK50:"HSI",NIFTY50:"NIFTY",BANKNIFTY:"BANKNIFTY",SENSEX:"SENSEX"};
+  if(i.category==="Forex"&&i.symbol.length===6)return i.symbol.slice(0,3)+"/"+i.symbol.slice(3);
+  if(i.category==="Crypto"&&i.symbol.endsWith("USD"))return i.symbol.slice(0,-3)+"/USD";
+  if(i.category==="Commodities")return commodities[i.symbol]||null;
+  if(i.category==="Indices")return indices[i.symbol]||null;
+  if(i.category==="Stocks")return i.symbol==="BRKB"?"BRK.B":i.symbol;
+  return null;
+};
 
 function supabase() {
   const url=Deno.env.get("SUPABASE_URL");
@@ -178,7 +189,7 @@ async function getAccount(db:any, token:string) {
     if(error) throw error;
     return account;
   }
-  const {data:account,error:accountError}=await db.from("demo_accounts").insert({display_name:"Demo User",currency:"USD",balance:10000,credit:0,leverage:2000}).select("*").single();
+  const {data:account,error:accountError}=await db.from("demo_accounts").insert({display_name:"Paper Account",currency:"USD",balance:10000,credit:0,leverage:2000}).select("*").single();
   if(accountError) throw accountError;
   const {error:prefError}=await db.from("demo_preferences").insert({account_id:account.id,watchlist_symbols:defaultWatchlist,active_symbol:"EURUSD",timeframe:"1m",chart_layout:1,chart_slots:["EURUSD"]});
   if(prefError) throw prefError;
@@ -186,45 +197,79 @@ async function getAccount(db:any, token:string) {
   if(insertError) throw insertError;
   return account;
 }
-async function fetchYahooQuote(db:any, symbol:string):Promise<Quote|null> {
+async function fetchMarketQuote(db:any, symbol:string):Promise<Quote|null> {
   const instrument=bySymbol.get(symbol);
-  if(!instrument) return null;
+  if(!instrument)return null;
   const {data:cached}=await db.from("demo_quote_cache").select("*").eq("symbol",symbol).maybeSingle();
-  if(cached && Date.now()-new Date(cached.received_at).getTime()<10000) return {...cached,is_stale:false};
+  // Snapshot polling is cached to protect provider credits. Streaming requires a separate licensed service.
+  if(cached && Date.now()-new Date(cached.received_at).getTime()<45000) {
+    const bid=cached.bid==null?null:Number(cached.bid),ask=cached.ask==null?null:Number(cached.ask);
+    return {...cached,bid,ask,spread:cached.spread==null?null:Number(cached.spread),
+      execution_available:Boolean(bid!=null&&ask!=null&&!cached.is_stale&&cached.data_quality==="live")};
+  }
+  const apiKey=Deno.env.get("TWELVE_DATA_API_KEY")||"";
+  if(!apiKey) {
+    if(cached)return {...cached,bid:null,ask:null,spread:null,is_stale:true,data_quality:"stale",
+      execution_available:false,source:"Market-data provider not configured · cached value"};
+    return null;
+  }
   try {
-    const url="https://query1.finance.yahoo.com/v8/finance/chart/"+encodeURIComponent(instrument.yahoo)+"?range=1d&interval=1m";
-    const response=await fetch(url,{headers:{"Accept":"application/json","User-Agent":"Mozilla/5.0 ZuperiorDemo/1.0"},signal:AbortSignal.timeout(6500)});
-    if(!response.ok) throw new Error("Market feed returned "+response.status);
-    const json=await response.json();
-    const result=json?.chart?.result?.[0];
-    if(!result) throw new Error("No market quote available");
-    const meta=result.meta||{};
-    const closes=(result.indicators?.quote?.[0]?.close||[]).filter((x:any)=>Number.isFinite(Number(x)));
-    const price=Number(meta.regularMarketPrice??closes[closes.length-1]);
-    if(!Number.isFinite(price)||price<=0) throw new Error("Market feed returned an invalid price");
-    const rawBid=Number(meta.bid),rawAsk=Number(meta.ask);
-    const hasBidAsk=Number.isFinite(rawBid)&&rawBid>0&&Number.isFinite(rawAsk)&&rawAsk>=rawBid;
-    const spread=hasBidAsk?rawAsk-rawBid:Math.max(instrument.minTick,price*instrument.spreadPct);
-    const bid=hasBidAsk?rawBid:price-spread/2;
-    const ask=hasBidAsk?rawAsk:price+spread/2;
-    const marketTime=Number(meta.regularMarketTime||result.timestamp?.[result.timestamp.length-1]||Math.floor(Date.now()/1000));
+    const providerSymbol=twelveDataSymbol(instrument);
+    if(!providerSymbol)throw new Error("No Twelve Data symbol mapping for "+symbol);
+    const url=new URL("https://api.twelvedata.com/quote");
+    url.searchParams.set("symbol",providerSymbol);
+    url.searchParams.set("interval","1min");
+    url.searchParams.set("timezone","UTC");
+    const response=await fetch(url.toString(),{
+      headers:{"Accept":"application/json","Authorization":"apikey "+apiKey},
+      signal:AbortSignal.timeout(8000),
+    });
+    if(!response.ok)throw new Error("Twelve Data returned HTTP "+response.status);
+    const data=await response.json();
+    if(data?.status==="error"||data?.code)throw new Error(String(data?.message||"Twelve Data quote unavailable"));
+    const mid=Number(data?.close??data?.price);
+    if(!Number.isFinite(mid)||mid<=0)throw new Error("Twelve Data returned no valid price");
+    const rawBid=Number(data?.bid),rawAsk=Number(data?.ask);
+    const hasBid=Number.isFinite(rawBid)&&rawBid>0;
+    const hasAsk=Number.isFinite(rawAsk)&&rawAsk>0;
+    const hasBidAsk=hasBid&&hasAsk&&rawAsk>=rawBid;
+    const bid=hasBidAsk?rawBid:null,ask=hasBidAsk?rawAsk:null;
+    const asOf=Number(data?.last_quote_at??data?.timestamp??Math.floor(Date.now()/1000));
+    const received=new Date();
+    const marketOpen=data?.is_market_open===true;
+    const ageSeconds=Math.max(0,(received.getTime()-asOf*1000)/1000);
+    const isStale=marketOpen?ageSeconds>120:ageSeconds>86400;
+    const quality:Quote["data_quality"]=isStale?"stale":marketOpen?"live":"closed";
     const quote:Quote={
-      symbol,mid:price,bid,ask,spread,
-      source:hasBidAsk?"Yahoo Finance bid/ask":"Yahoo Finance delayed · indicative spread",
-      currency:String(meta.currency||instrument.quoteCurrency),
-      market_state:String(meta.marketState||"UNKNOWN"),
-      price_as_of:new Date(marketTime*1000).toISOString(),
-      received_at:new Date().toISOString(),is_stale:false,
+      symbol,mid,bid,ask,spread:hasBidAsk?ask!-bid!:null,
+      source:"Twelve Data · "+(quality==="live"?"fresh snapshot":quality==="closed"?"last market close":"stale snapshot"),
+      provider:"Twelve Data",data_quality:quality,
+      execution_available:Boolean(hasBidAsk&&!isStale&&marketOpen),
+      currency:String(data?.currency||instrument.quoteCurrency),
+      market_state:marketOpen?"OPEN":"CLOSED",
+      price_as_of:new Date(asOf*1000).toISOString(),
+      received_at:received.toISOString(),is_stale:isStale,
+      change_percent:Number.isFinite(Number(data?.percent_change))?Number(data.percent_change):null,
+      day_high:Number.isFinite(Number(data?.high))?Number(data.high):null,
+      day_low:Number.isFinite(Number(data?.low))?Number(data.low):null,
+      volume:Number.isFinite(Number(data?.volume))?Number(data.volume):null,
     };
     const {error}=await db.from("demo_quote_cache").upsert({
       symbol:quote.symbol,mid:quote.mid,bid:quote.bid,ask:quote.ask,spread:quote.spread,
-      source:quote.source,currency:quote.currency,market_state:quote.market_state,
-      price_as_of:quote.price_as_of,received_at:quote.received_at,
+      source:quote.source,provider:quote.provider,data_quality:quote.data_quality,
+      change_percent:quote.change_percent,day_high:quote.day_high,day_low:quote.day_low,volume:quote.volume,
+      currency:quote.currency,market_state:quote.market_state,price_as_of:quote.price_as_of,
+      received_at:quote.received_at,
     },{onConflict:"symbol"});
-    if(error) throw error;
+    if(error)throw error;
     return quote;
-  } catch(error) {
-    if(cached) return {...cached,is_stale:true,source:String(cached.source)+" · last known"};
+  }catch(error){
+    if(cached){
+      const bid=cached.bid==null?null:Number(cached.bid),ask=cached.ask==null?null:Number(cached.ask);
+      return {...cached,bid,ask,spread:cached.spread==null?null:Number(cached.spread),
+        is_stale:true,data_quality:"stale",execution_available:false,
+        source:"Twelve Data · cached last value"};
+    }
     return null;
   }
 }
@@ -256,7 +301,7 @@ async function processMarket(db:any,accountId:string,quotes:Map<string,Quote>) {
   if(error||!active)return;
   for(const order of active) {
     const quote=quotes.get(order.symbol);
-    if(!quote||quote.is_stale)continue;
+    if(!quote||quote.is_stale||!quote.execution_available||quote.bid==null||quote.ask==null)continue;
     if(order.status==="pending") {
       const price=order.side==="BUY"?quote.ask:quote.bid;
       const level=Number(order.trigger_price);
@@ -286,7 +331,7 @@ async function loadState(db:any,account:any,symbols:string[]) {
   const {data:alerts}=await db.from("demo_alerts").select("*").eq("account_id",account.id).order("created_at",{ascending:false}).limit(100);
   const visible=[...new Set([...symbols,...watchlist.slice(0,8),...(active||[]).map((x:any)=>x.symbol),...(alerts||[]).filter((x:any)=>x.status==="active").map((x:any)=>x.symbol)])].filter(s=>bySymbol.has(s));
   const needed=[...new Set([...visible,...visible.map((s:string)=>bySymbol.get(s)?.conversionSymbol).filter(Boolean)])].filter(s=>bySymbol.has(s as string)).slice(0,30) as string[];
-  const quotesList=await Promise.all(needed.map(s=>fetchYahooQuote(db,s)));
+  const quotesList=await Promise.all(needed.map(s=>fetchMarketQuote(db,s)));
   const quoteMap=new Map<string,Quote>();
   for(const q of quotesList)if(q)quoteMap.set(q.symbol,q);
   await processMarket(db,account.id,quoteMap);
@@ -307,7 +352,7 @@ async function loadState(db:any,account:any,symbols:string[]) {
   ]);
   const floating=(activeNow||[]).filter((o:any)=>o.status==="open").reduce((sum:number,o:any)=>{
     const inst=bySymbol.get(o.symbol),q=quoteMap.get(o.symbol);
-    if(!inst||!q||q.is_stale||o.entry_price==null)return sum;
+    if(!inst||!q||q.is_stale||!q.execution_available||o.entry_price==null)return sum;
     const exit=o.side==="BUY"?q.bid:q.ask;
     return sum+(pnlUsd(inst,o.side,Number(o.lots),Number(o.entry_price),exit,quoteMap)||0);
   },0);
@@ -321,7 +366,7 @@ async function loadState(db:any,account:any,symbols:string[]) {
   };
   const enriched=(activeNow||[]).map((o:any)=>{
     const q=quoteMap.get(o.symbol),inst=bySymbol.get(o.symbol);
-    const current=q?(o.side==="BUY"?q.bid:q.ask):null;
+    const current=q&&q.execution_available?(o.side==="BUY"?q.bid:q.ask):null;
     const profit=inst&&q&&!q.is_stale&&o.entry_price!=null?pnlUsd(inst,o.side,Number(o.lots),Number(o.entry_price),current,quoteMap):null;
     return {...o,current_price:current,floating_pnl:profit};
   });
@@ -332,6 +377,7 @@ async function loadState(db:any,account:any,symbols:string[]) {
     orders:enriched,closed:closedNow||[],alerts:alertsNow||[],
     triggered_alert_ids:triggered,
     preferences:prefs||{watchlist_symbols:defaultWatchlist,active_symbol:"EURUSD",timeframe:"1m",chart_layout:1,chart_slots:["EURUSD"],order_mode:"regular"},
+    market_data:{provider:"Twelve Data",configured:Boolean(Deno.env.get("TWELVE_DATA_API_KEY")),mode:"REST snapshots",streaming:false,quotes_with_execution:quotesList.filter((q:any)=>q?.execution_available).length,quotes_loaded:quoteMap.size},
     server_time:new Date().toISOString(),
   };
 }
@@ -340,7 +386,7 @@ Deno.serve(async(req:Request)=>{
   if(req.method==="OPTIONS")return new Response("ok",{headers:cors});
   if(req.method!=="POST")return reply({error:"Method not allowed"},405);
   try {
-    const token=req.headers.get("x-demo-token")||"";
+    const token=req.headers.get("x-zuperior-session")||req.headers.get("x-demo-token")||"";
     if(token.length<32)return reply({error:"Demo session is missing. Refresh the terminal."},401);
     const db=supabase();
     const account=await getAccount(db,token);
@@ -354,8 +400,10 @@ Deno.serve(async(req:Request)=>{
       if(account.trading_paused)return reply({error:"Kill Switch is active. Trading is paused."},423);
       const symbol=String(body.symbol||"").toUpperCase(),inst=bySymbol.get(symbol);
       if(!inst)return reply({error:"Instrument is not available in the demo market catalogue."},400);
-      const quote=await fetchYahooQuote(db,symbol);
-      if(!quote||quote.is_stale)return reply({error:"A fresh indicative market quote is not available for "+symbol+"."},503);
+      const quote=await fetchMarketQuote(db,symbol);
+      if(!quote||quote.is_stale)return reply({error:"A fresh Twelve Data quote is not available for "+symbol+". Configure TWELVE_DATA_API_KEY in Supabase Edge Function secrets."},503);
+      if(!quote.execution_available||quote.bid==null||quote.ask==null)return reply({error:"Twelve Data returned a mark price but no executable bid/ask for "+symbol+". Connect a broker quote feed for order execution."},409);
+      if(quote.market_state==="CLOSED")return reply({error:"The market is closed for "+symbol+"."},409);
       const side=String(body.side||"").toUpperCase(),type=String(body.order_type||"MARKET").toUpperCase();
       if(!["BUY","SELL"].includes(side)||!["MARKET","LIMIT","STOP"].includes(type))return reply({error:"Invalid order parameters."},400);
       const lots=num(body.lots,"volume");
@@ -370,7 +418,7 @@ Deno.serve(async(req:Request)=>{
       if(take!=null&&((side==="BUY"&&take<=validationPrice)||(side==="SELL"&&take>=validationPrice)))return reply({error:"Take Profit is on the wrong side of the order price."},400);
       const orderQuotes=new Map<string,Quote>([[quote.symbol,quote]]);
       if(inst.conversionSymbol){
-        const conversion=await fetchYahooQuote(db,inst.conversionSymbol);
+        const conversion=await fetchMarketQuote(db,inst.conversionSymbol);
         if(!conversion||conversion.is_stale)return reply({error:"A fresh USD conversion quote is required for "+symbol+"."},503);
         orderQuotes.set(conversion.symbol,conversion);
       }
@@ -396,10 +444,10 @@ Deno.serve(async(req:Request)=>{
         if(order.status!=="open")return reply({error:"Only open positions can be closed."},409);
         const instrument=bySymbol.get(order.symbol)!;
         const symbols=[order.symbol,...(instrument.conversionSymbol?[instrument.conversionSymbol]:[])];
-        const qlist=await Promise.all(symbols.map(s=>fetchYahooQuote(db,s)));
+        const qlist=await Promise.all(symbols.map(s=>fetchMarketQuote(db,s)));
         const quoteMap=new Map<string,Quote>();for(const q of qlist)if(q)quoteMap.set(q.symbol,q);
         const quote=quoteMap.get(order.symbol);
-        if(!quote||quote.is_stale)return reply({error:"A fresh quote is required to close this position."},503);
+        if(!quote||quote.is_stale||!quote.execution_available)return reply({error:"A fresh executable bid/ask quote is required to close this position."},503);
         await closeOrder(db,account.id,order,quote,quoteMap);
       }
       return reply({ok:true,state:await loadState(db,account,[order.symbol])});
@@ -428,11 +476,11 @@ Deno.serve(async(req:Request)=>{
       const {data:open}=await db.from("demo_orders").select("*").eq("account_id",account.id).eq("status","open");
       const orderSymbols=[...new Set((open||[]).map((o:any)=>o.symbol))];
       const symbols=[...new Set([...orderSymbols,...orderSymbols.map((s:string)=>bySymbol.get(s)?.conversionSymbol).filter(Boolean)])].filter(s=>bySymbol.has(s as string)) as string[];
-      const fetched=await Promise.all(symbols.map((s:string)=>fetchYahooQuote(db,s)));
+      const fetched=await Promise.all(symbols.map((s:string)=>fetchMarketQuote(db,s)));
       const quoteMap=new Map<string,Quote>();for(const q of fetched)if(q)quoteMap.set(q.symbol,q);
       for(const order of open||[]) {
         const quote=quoteMap.get(order.symbol);
-        if(quote&&!quote.is_stale)await closeOrder(db,account.id,order,quote,quoteMap);
+        if(quote&&!quote.is_stale&&quote.execution_available)await closeOrder(db,account.id,order,quote,quoteMap);
       }
       return reply({ok:true,state:await loadState(db,account,symbols)});
     }

@@ -105,7 +105,7 @@ export function MarketPulseRail(){
   </div>;
 }
 
-export function MarketExplorer(){
+export function MarketExplorer({compact=false}:{compact?:boolean}){
   const {state,quotes,loading,refreshing,refresh,run,error}=useDemoState(DEFAULT_SYMBOLS);
   const [search,setSearch]=useState("");
   const [category,setCategory]=useState<MarketCategory>("All");
@@ -126,6 +126,7 @@ export function MarketExplorer(){
     else items=[...items].sort((a,b)=>featured.indexOf(a.symbol)-featured.indexOf(b.symbol));
     return items;
   },[state?.instruments,search,category,watchOnly,favorites,sort,quotes]);
+  const shownResults=compact?results.slice(0,8):results;
   const toggleFavorite=async(symbol:string)=>{
     if(!state)return;setBusy(symbol);
     const next=favorites.includes(symbol)?favorites.filter((x:string)=>x!==symbol):[...favorites,symbol];
@@ -147,7 +148,7 @@ export function MarketExplorer(){
     <div className="market-explorer-table-wrap">
       <table className="market-explorer-table">
         <thead><tr><th>INSTRUMENT</th><th>ASSET CLASS</th><th>SELL / BID</th><th>BUY / ASK</th><th>SPREAD</th><th>FEED</th><th/></tr></thead>
-        <tbody>{results.map(i=>{
+        <tbody>{shownResults.map(i=>{
           const q=quotes.get(i.symbol),isFav=favorites.includes(i.symbol);
           return <tr key={i.symbol}>
             <td><div className="market-instrument-name"><span>{i.symbol.slice(0,2)}</span><div><b>{i.symbol}</b><small>{i.name}</small></div></div></td>
@@ -163,7 +164,7 @@ export function MarketExplorer(){
       {loading&&!state&&<div className="market-explorer-empty">Loading the market catalogue…</div>}
       {!loading&&results.length===0&&<div className="market-explorer-empty">No instruments match these filters.</div>}
     </div>
-    <div className="market-table-foot"><span>Showing {results.length} of {state?.instruments.length||0} instruments</span><span>Quotes are indicative and may be delayed. Trading is simulated.</span></div>
+    <div className="market-table-foot"><span>Showing {shownResults.length} of {results.length} matching instruments</span><span>Quotes are indicative and may be delayed. Trading is simulated.</span></div>{compact&&results.length>shownResults.length&&<div className="market-compact-footer"><Link href="/markets/" className="portal-button ghost">Browse all {state?.instruments.length||123} instruments <ArrowRight size={13}/></Link></div>}
   </section>;
 }
 

@@ -2135,3 +2135,11 @@ html:has(.marketing-site),body:has(.marketing-site){height:auto;min-height:100%;
   .loading-brand-mark,.loading-brand-mark svg,.loading-line i,.loading-skeleton-row i{animation:none!important}
   .loading-line i{width:100%;opacity:.6}
 }
+
+@media(max-width:900px){
+  .zt-top-right{gap:5px}
+  .theme-toggle{display:grid;width:27px;height:27px;padding:0}
+}
+@media(max-width:520px){
+  .theme-toggle{width:25px;height:25px;flex:0 0 25px}
+}

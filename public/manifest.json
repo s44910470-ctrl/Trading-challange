@@ -1,19 +1,12 @@
 {
-  "name": "Zuperior Trading Arena",
+  "name": "Zuperior Demo Trading Terminal",
   "short_name": "Zuperior",
-  "description": "Private XAUUSD paper trading arena",
+  "description": "Multi-market demo trading terminal. Virtual funds only.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "orientation": "portrait-primary",
-  "background_color": "#090b10",
-  "theme_color": "#090b10",
-  "icons": [
-    {
-      "src": "./icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
-    }
-  ]
+  "orientation": "any",
+  "background_color": "#080b11",
+  "theme_color": "#080b11",
+  "icons": [{"src":"./icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
 }

@@ -8,6 +8,7 @@ const nav=[
   {label:"Platforms",href:"/platforms/"},
   {label:"Tools",href:"/tools/"},
   {label:"Economic Calendar",href:"/tools/economic-calendar/"},
+  {label:"Partners",href:"/partners/"},
   {label:"Why Zuperior",href:"/why-zuperior/"},
 ];
 export function MarketingShell({children,active}:{children:ReactNode;active?:string}){
@@ -182,5 +183,25 @@ export function DemoTradingPage(){
 export function ContactPage(){
   return <MarketingShell><PageHero eyebrow="CONTACT" title={<>We’re here to<br/><em>help you get started.</em></>} description="Questions about the demo terminal, market data or a technical issue? Reach out using the contact details below."/>
     <section className="section-pad"><div className="marketing-container contact-grid"><div><Eyebrow>SUPPORT</Eyebrow><h2>Talk to the<br/><em>Zuperior team.</em></h2><p>This demo recreation is independently hosted. For issues with the demo website, use the repository link; for official Zuperior enquiries, use the official contact details.</p><div className="contact-card"><span>OFFICIAL ZUPERIOR EMAIL</span><a href="mailto:info@zuperior.com">info@zuperior.com <ArrowUpRight size={13}/></a><span>OFFICIAL WEBSITE</span><a href="https://www.zuperior.com/" target="_blank" rel="noreferrer">zuperior.com <ArrowUpRight size={13}/></a></div></div><div className="contact-card contact-repo"><div className="contact-symbol"><Zap size={21}/></div><h3>Website support</h3><p>Report a bug or review the source code for this demo replica.</p><a href="https://github.com/s44910470-ctrl/Trading-challange/issues" target="_blank" rel="noreferrer" className="header-cta">Open GitHub Issues <ArrowUpRight size={14}/></a></div></div></section>
+  </MarketingShell>;
+}
+
+
+export function PartnersPage(){
+  const tiers=[
+    {name:"Common",standard:"20%",pro:"17%",qualification:"0–15M USD",clients:"0+"},
+    {name:"Advanced",standard:"25%",pro:"17%",qualification:"15–30M USD",clients:"1+"},
+    {name:"Bronze",standard:"33%",pro:"18%",qualification:"30–150M USD",clients:"3+"},
+    {name:"Silver",standard:"35%",pro:"20%",qualification:"150–450M USD",clients:"5+"},
+    {name:"Gold",standard:"37%",pro:"22%",qualification:"450–900M USD",clients:"8+"},
+    {name:"Brilliant",standard:"40%",pro:"25%",qualification:"900M+ USD",clients:"10+"},
+  ];
+  return <MarketingShell><PageHero eyebrow="INTRODUCING BROKER PROGRAM" title="Grow with the Zuperior partner network." description="Explore the published partner tier structure and learn more about the official Introducing Broker programme.">
+    <a href="https://partner.zuperior.com/" target="_blank" rel="noreferrer" className="header-cta large">Open Official Partner Portal <ArrowUpRight size={15}/></a></PageHero>
+    <section className="section-pad"><div className="marketing-container"><SectionHeading eyebrow="PARTNER TIERS" title="A structured path for partner growth." body="The following tier information is reproduced from Zuperior’s public partner page. Qualification and commission terms are subject to the official programme rules."/>
+      <div className="partner-tier-grid">{tiers.map((tier,i)=><div className="partner-tier-card" key={tier.name}><span className="partner-tier-number">0{i+1}</span><h3>{tier.name}</h3><div className="partner-rate"><b>{tier.standard}</b><small>Standard</small></div><div className="partner-rate secondary"><b>{tier.pro}</b><small>Pro</small></div><div className="partner-tier-meta"><span>Qualification <b>{tier.qualification}</b></span><span>Clients <b>{tier.clients}</b></span></div></div>)}</div>
+      <div className="notice-strip"><InfoIcon/> This demo recreation does not issue referral links, track partner activity or pay commissions. Partner applications and current terms are handled by the official Zuperior Partner Portal.</div>
+    </div></section>
+    <section className="section-pad muted-section"><div className="marketing-container partner-steps"><SectionHeading eyebrow="HOW THE PROGRAMME WORKS" title="Three steps to becoming a partner."/><div className="partner-step-list"><div><span>01</span><b>Apply as a Partner</b><p>Use the official partner portal to submit an application.</p></div><div><span>02</span><b>Refer Traders</b><p>Approved partners receive their official referral tools through the partner platform.</p></div><div><span>03</span><b>Track Programme Activity</b><p>Commission reporting and eligibility are managed by the official partner portal.</p></div></div><a href="https://partner.zuperior.com/" target="_blank" rel="noreferrer" className="header-cta large">Visit Partner Portal <ArrowUpRight size={15}/></a></div></section>
   </MarketingShell>;
 }

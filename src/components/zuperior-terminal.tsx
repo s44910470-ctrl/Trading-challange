@@ -302,7 +302,7 @@ export default function ZuperiorTerminal(){
 
     <section className="terminal-pnl-strip" aria-label="Account profit and loss">
       <div className="terminal-pnl-metric"><small>TOTAL P&amp;L</small><b className={totalPnl>=0?"positive":"negative"}>{totalPnl>=0?"+":""}{moneyPnl(totalPnl)}</b></div>
-      <div className="terminal-pnl-metric terminal-pnl-live"><small>LIVE / FLOATING P&amp;L</small><b className={floatingPnl>=0?"positive":"negative"}>{floatingPnl>=0?"+":""}{moneyPnl(floatingPnl)}</b></div>
+      <div className="terminal-pnl-metric terminal-pnl-live"><small>LIVE / FLOATING P&amp;L</small><b key={lastUpdated} className={cls("pnl-live-value",floatingPnl>=0?"positive":"negative")}>{floatingPnl>=0?"+":""}{moneyPnl(floatingPnl)}</b></div>
       <div className="terminal-pnl-metric terminal-pnl-equity"><small>EQUITY</small><b>{money(state?.account.equity)}</b></div>
     </section>
 

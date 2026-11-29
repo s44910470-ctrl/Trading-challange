@@ -1,3 +1,3 @@
 import { MarketingShell } from "@/components/marketing-pages";
-import { DemoDashboard } from "@/components/zuperior-portal";
+import { AccountDashboard } from "@/components/zuperior-portal";
 export default function PerformancePage(){return <MarketingShell active="Dashboard"><section className="portal-page-shell"><DemoDashboard view="performance"/></section></MarketingShell>;}

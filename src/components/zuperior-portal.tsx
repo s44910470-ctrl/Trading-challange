@@ -38,11 +38,12 @@ function MarketCategoryIcon({category,size=14}:{category:string;size?:number}){
 }
 
 function getSessionToken(){
-  let token=window.localStorage.getItem("zuperior-session")||"";
-  if(token.length<32){
-    token=window.crypto.randomUUID().replace(/-/g,"")+window.crypto.randomUUID().replace(/-/g,"");
-    window.localStorage.setItem("zuperior-session",token);
-  }
+  // Migrate the legacy terminal token first so the journal sees the same positions
+  // as the trading terminal instead of silently creating a second paper account.
+  let token=window.localStorage.getItem("zuperior-demo-session")||window.localStorage.getItem("zuperior-session")||"";
+  if(token.length<32)token=window.crypto.randomUUID().replace(/-/g,"")+window.crypto.randomUUID().replace(/-/g,"");
+  window.localStorage.setItem("zuperior-demo-session",token);
+  window.localStorage.setItem("zuperior-session",token);
   return token;
 }
 async function portalApi<T=any>(token:string,action:string,payload:Record<string,unknown>={}):Promise<T>{

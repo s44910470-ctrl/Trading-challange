@@ -107,6 +107,7 @@ export default function ZuperiorTerminal(){
   const selectedInstrument=useMemo(()=>state?.instruments.find(i=>i.symbol===selectedSymbol)||null,[state?.instruments,selectedSymbol]);
   const quoteMap=useMemo(()=>new Map((state?.quotes||[]).map(q=>[q.symbol,q])),[state?.quotes]);
   const selectedQuote=quoteMap.get(selectedSymbol)||null;
+  const snapshotAgeSeconds=selectedQuote?.received_at?Math.max(0,Math.floor((Date.now()-new Date(selectedQuote.received_at).getTime())/1000)):null;
   const selectedUsdConversion=useMemo(()=>{
     if(!selectedInstrument?.conversionSymbol)return 1;
     const q=quoteMap.get(selectedInstrument.conversionSymbol);
@@ -319,7 +320,7 @@ export default function ZuperiorTerminal(){
     <button className="chart-panel-expand" onClick={()=>{setSelectedSymbol(symbol);setActiveChart(index);chooseLayout(1);}} aria-label="Expand chart"><Maximize2 size={13}/></button>
   </div>;
 
-  if(loading&&!state)return <main className="terminal-loading"><div className="loading-brand"><Zap size={22}/><b>ZUPERIOR</b></div><div className="loading-line"/><span>Connecting to Zuperior Terminal…</span>{error&&<p>{error}</p>}</main>;
+  if(loading&&!state)return <main className="terminal-loading" role="status" aria-live="polite"><div className="loading-brand"><span className="loading-brand-mark"><Zap size={22} fill="currentColor"/></span><b>ZUPERIOR</b></div><div className="loading-terminal-caption">INSTITUTIONAL MARKET WORKSPACE</div><div className="loading-line"><i/></div><span>{error?"Connection needs attention":"Connecting to secure paper workspace…"}</span><div className="loading-skeleton-row"><i/><i/><i/></div>{error&&<p>{error}</p>}</main>;
 
   return <main className="zuperior-terminal" data-theme={theme}>
     <header className="zt-topbar">
@@ -405,7 +406,7 @@ export default function ZuperiorTerminal(){
             <TradingChart symbol={symbol} timeframe={timeframe} theme={theme} selected={activeChart===index} onSelect={()=>{setActiveChart(index);setSelectedSymbol(symbol);}}/>
           </div>)}
         </div>
-        <div className="chart-statusbar"><span><i className={cls("status-led",(!selectedQuote||selectedQuote.is_stale)&&"stale")}/>{selectedQuote?.source||(selectedInstrument?.category==="Crypto"?"Waiting for a Coinbase Exchange quote":"Twelve Data key required in Supabase Edge Function secrets")}</span><span>{selectedQuote?.price_as_of?"Price as of "+stamp(selectedQuote.price_as_of):"No provider timestamp"} · Received {lastUpdated||"—"}</span></div>
+        <div className="chart-statusbar"><span><i className={cls("status-led",(!selectedQuote||selectedQuote.is_stale)&&"stale")}/>{selectedQuote?.source||(selectedInstrument?.category==="Crypto"?"Waiting for a Coinbase Exchange quote":"Twelve Data key required in Supabase Edge Function secrets")}</span><span>{selectedQuote?.price_as_of?"Price as of "+stamp(selectedQuote.price_as_of):"No provider timestamp"} · Snapshot {snapshotAgeSeconds==null?"—":snapshotAgeSeconds+"s"} ago</span></div>
       </section>
 
       <aside className={cls("order-panel",showTicket&&"mobile-open")}>

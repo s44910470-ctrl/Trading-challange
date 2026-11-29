@@ -21,7 +21,7 @@ A responsive Zuperior-style trading website, market-data workspace and paper-tra
 - **Frontend:** Next.js 16, React 19, TypeScript and responsive CSS.
 - **Hosting:** GitHub Pages static export.
 - **Backend:** Supabase Postgres and the `zuperior-terminal` Supabase Edge Function.
-- **Market feed:** Twelve Data REST quote snapshots through the Supabase Edge Function. The previous Yahoo Finance fallback and estimated synthetic spreads have been removed. A server-side `TWELVE_DATA_API_KEY` is required. The current Edge Function only treats a provider-supplied bid/ask pair as executable; a mark-only quote never receives a fabricated spread.
+- **Market feed:** Public Coinbase Exchange REST ticker snapshots provide genuine bid/ask quotes for supported crypto pairs such as BTC-USD without a provider key. Twelve Data REST quote snapshots supply forex, metals, indices and equities when a server-side `TWELVE_DATA_API_KEY` is configured. The previous Yahoo Finance fallback and estimated synthetic spreads have been removed. Only a fresh provider-supplied bid/ask pair is executable; no spread is fabricated.
 - **Charts / analysis widgets:** TradingView embeds. TradingView chart widgets are a visual tool and are not the simulator's execution feed.
 - **Paper sessions:** The browser creates a random local session token; the Edge Function hashes the token before storing it in `demo_sessions`. Sessions expire after 90 days.
 - **Order safety:** The browser never writes account/order tables directly. The Edge Function validates paper-order parameters and uses server-side Supabase access/RPCs. Tables have RLS enabled and no direct browser-role access.
@@ -105,7 +105,7 @@ Only the Supabase URL and publishable key belong in GitHub Pages variables. Add 
 ## Important limitations
 
 - Paper orders are simulated; there are no deposits, withdrawals, wallet custody, broker execution or real-money account onboarding. A real broker integration requires a separate authorized broker API/MT5 connection.
-- Twelve Data REST quotes are market-data snapshots, not guaranteed tick-by-tick streaming. The provider key and an appropriate commercial display licence are required. If the feed does not supply a fresh bid/ask pair, paper order entry is blocked. The Twelve Data quote feed is not a broker.
+- Coinbase Exchange public REST ticker snapshots provide bid/ask for supported crypto spot pairs; they are not tick-by-tick streaming, and the product must be listed by Coinbase. Twelve Data REST snapshots cover the other asset classes and require a server-side provider key plus the appropriate data/display rights. If no fresh bid/ask is available, paper order entry is blocked. Neither feed is a broker.
 - TradingView embeds can have independent symbols, prices, delays, availability and provider terms.
 - Performance Studio uses the most recent 100 closed demo positions returned by the backend. It is an educational journal, not a broker statement or audited performance record.
 - Partner page content links to the official partner portal. This project does not create referral links, calculate commissions or pay partners.

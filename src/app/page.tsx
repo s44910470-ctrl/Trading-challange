@@ -1,3 +1,2 @@
-"use client";
-import ZuperiorTerminal from "@/components/zuperior-terminal";
-export default function Home(){ return <ZuperiorTerminal/>; }
+import { HomePage } from "@/components/marketing-pages";
+export default function Home(){return <HomePage/>;}

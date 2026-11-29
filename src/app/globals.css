@@ -1253,3 +1253,46 @@ html:has(.marketing-site),body:has(.marketing-site){height:auto;min-height:100%;
  .learning-lesson>h3{font-size:20px}
  .lesson-footer{align-items:flex-start;flex-direction:column}
 }
+
+
+/* Terminal position-context overlays and compact watchlist mode */
+.chart-panel{position:relative}
+.chart-position-overlay{position:absolute;z-index:8;top:38px;left:9px;display:flex;flex-direction:column;gap:5px;max-width:min(270px,70%);pointer-events:none}
+.chart-position-chip{display:grid;grid-template-columns:auto auto;gap:3px 10px;padding:7px 9px;border:1px solid #2d6d5a;border-radius:5px;background:#0d211dE8;box-shadow:0 6px 18px #0006;backdrop-filter:blur(8px)}
+.chart-position-chip.sell{border-color:#7c414a;background:#29171dE8}
+.chart-position-chip>span{color:#74d9b2;font-size:7px;font-weight:900;letter-spacing:.06em}
+.chart-position-chip.sell>span{color:#f08a95}
+.chart-position-chip>b{color:#74d9b2;font-size:8px;text-align:right;font-variant-numeric:tabular-nums}
+.chart-position-chip.sell>b{color:#f08a95}
+.chart-position-chip>small{grid-column:1/-1;color:#92a2b5;font-size:6px}
+.zt-workspace:has(.watchlist-panel.collapsed){grid-template-columns:62px minmax(380px,1fr) 320px}
+.watchlist-panel.collapsed .panel-title-row{justify-content:center;padding:13px 4px}
+.watchlist-panel.collapsed .panel-title-row>div,
+.watchlist-panel.collapsed .watchlist-tabs,
+.watchlist-panel.collapsed .watchlist-search,
+.watchlist-panel.collapsed .watchlist-columns,
+.watchlist-panel.collapsed .watch-price,
+.watchlist-panel.collapsed .asset-name,
+.watchlist-panel.collapsed .watch-fav,
+.watchlist-panel.collapsed .watchlist-foot{display:none}
+.watchlist-panel.collapsed .watchlist-list{padding:0 4px}
+.watchlist-panel.collapsed .watchlist-row{display:flex;justify-content:center;min-height:40px;padding:3px}
+.watchlist-panel.collapsed .watchlist-select{justify-content:center}
+.watchlist-panel.collapsed .asset-icon{width:32px;height:32px}
+@media(max-width:1180px) and (min-width:901px){
+ .zt-workspace:has(.watchlist-panel.collapsed){grid-template-columns:58px minmax(320px,1fr) 292px}
+}
+@media(max-width:900px){
+ .chart-position-overlay{top:31px;left:6px;max-width:78%}
+ .chart-position-chip{padding:5px 7px}
+ .chart-position-chip>span{font-size:6px}
+ .chart-position-chip>b{font-size:7px}
+ .chart-position-chip>small{font-size:5px}
+}
+@media(max-width:520px){
+ .chart-position-overlay{top:25px;left:5px;max-width:82%;gap:3px}
+ .chart-position-chip{grid-template-columns:auto auto;gap:2px 6px;padding:4px 6px}
+ .chart-position-chip>span{font-size:5px}
+ .chart-position-chip>b{font-size:6px}
+ .chart-position-chip>small{font-size:5px}
+}

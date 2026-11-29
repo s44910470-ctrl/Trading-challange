@@ -1,2 +1,2 @@
-import { DemoTradingPage } from "@/components/marketing-pages";
-export default function Page(){return <DemoTradingPage/>;}
+import { PaperAccountPage } from "@/components/marketing-pages";
+export default function Page(){return <PaperAccountPage/>;}

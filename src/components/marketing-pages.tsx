@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, BarChart3, BellRing, CalendarDays, Check, ChevronRight, Clock, Gauge, Globe2, LayoutGrid, LineChart, Menu, BookOpen, RefreshCw, ShieldCheck, SlidersHorizontal, Smartphone, Sparkles, TrendingUp, Wallet, Zap } from "lucide-react";
+import { Activity, ArrowRight, ArrowUpRight, BarChart3, BellRing, CalendarDays, Check, ChevronRight, Clock, Gauge, Globe2, LayoutGrid, LineChart, Menu, BookOpen, RefreshCw, ShieldCheck, SlidersHorizontal, Smartphone, Sparkles, TrendingUp, Wallet, Zap } from "lucide-react";
 import type { ReactNode } from "react";
 import { MarketExplorer, MarketPulseRail } from "@/components/zuperior-portal";
 
@@ -138,6 +138,8 @@ export function HomePage(){
     </main>
   </MarketingShell>;
 }
+
+function InfoIcon(){return <span className="notice-info">i</span>;}
 
 export function MarketsPage(){
   return <MarketingShell active="Markets">

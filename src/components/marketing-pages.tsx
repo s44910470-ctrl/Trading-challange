@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Activity, ArrowRight, ArrowUpRight, BarChart3, BellRing, CalendarDays, Check, ChevronRight, Clock, Gauge, Globe2, LayoutGrid, LineChart, Menu, BookOpen, RefreshCw, ShieldCheck, SlidersHorizontal, Smartphone, Sparkles, TrendingUp, Wallet, Zap } from "lucide-react";
+import { Activity, ArrowRight, ArrowUpRight, BarChart3, BellRing, CalendarDays, Check, ChevronRight, Clock, Gauge, Globe2, LayoutGrid, LineChart, Menu, BookOpen, RefreshCw, ShieldCheck, SlidersHorizontal, Smartphone, Sparkles, TrendingUp, Coins, ChartCandlestick, Wallet, Zap } from "lucide-react";
 import type { ReactNode } from "react";
 import { MarketExplorer, MarketPulseRail } from "@/components/zuperior-portal";
 
@@ -66,11 +66,11 @@ function SectionHeading({eyebrow,title,body}:{eyebrow:string;title:ReactNode;bod
 }
 function MarketVisualShowcase(){
   const assets=[
-    {title:"Forex",sub:"GLOBAL CURRENCIES",symbol:"EURUSD · GBPUSD",icon:Globe2,image:"https://images.hl.uk/vvl3z0p6qtad/4HkhlH9708kY2IIbKHjRIO/a95cfb73cac9c597f2afc21646295394/View_of_the_City_of_London_s_illuminated_financial_district_skyline_at_dusk.jpg?w=1080",href:"/terminal/?symbol=EURUSD",tone:"fx"},
+    {title:"Forex",sub:"GLOBAL CURRENCIES",symbol:"EURUSD · GBPUSD",icon:Globe2,image:"https://images.unsplash.com/photo-1744782211816-c5224434614f?auto=format&fit=crop&fm=jpg&q=85&w=1400",href:"/terminal/?symbol=EURUSD",tone:"fx"},
     {title:"Equities",sub:"GLOBAL COMPANIES",symbol:"AAPL · NVDA · MSFT",icon:LineChart,image:"https://images.unsplash.com/photo-1744782211816-c5224434614f?auto=format&fit=crop&fm=jpg&q=85&w=1400",href:"/markets/",tone:"equities"},
     {title:"Commodities",sub:"METALS & ENERGY",symbol:"XAUUSD · XAGUSD",icon:Coins,image:"https://images.unsplash.com/photo-1718752773283-de1f92513671?auto=format&fit=crop&w=1200&q=85",href:"/terminal/?symbol=XAUUSD",tone:"commodities"},
-    {title:"Indices",sub:"GLOBAL BENCHMARKS",symbol:"NAS100 · US30 · NIFTY50",icon:ChartCandlestick,image:"https://storage.googleapis.com/quants-images-prod/scantrader/upload/0199366746d300004f41000000000000.png",href:"/terminal/?symbol=NAS100",tone:"indices"},
-    {title:"Crypto",sub:"DIGITAL ASSETS",symbol:"BTCUSD · ETHUSD",icon:Sparkles,image:"https://storage.ghost.io/c/77/d6/77d6243a-bc67-4615-836e-adbf61cf2910/content/images/2025/08/4-4-1.png",href:"/terminal/?symbol=BTCUSD",tone:"crypto"},
+    {title:"Indices",sub:"GLOBAL BENCHMARKS",symbol:"NAS100 · US30 · NIFTY50",icon:ChartCandlestick,image:"https://images.unsplash.com/photo-1744782211816-c5224434614f?auto=format&fit=crop&fm=jpg&q=85&w=1400",href:"/terminal/?symbol=NAS100",tone:"indices"},
+    {title:"Crypto",sub:"DIGITAL ASSETS",symbol:"BTCUSD · ETHUSD",icon:Sparkles,image:"https://images.unsplash.com/photo-1744473755637-e09f0c2fab41?auto=format&fit=crop&w=1400&q=85",href:"/terminal/?symbol=BTCUSD",tone:"crypto"},
   ];
   return <div className="market-visual-showcase">
     <div className="market-visual-heading"><div><span className="portal-eyebrow">EXPLORE BY ASSET CLASS</span><h2>Global markets.<br/><em>Distinct perspectives.</em></h2></div><p>Move from currencies to equities, metals, indices and digital assets with one consistent market workflow.</p></div>

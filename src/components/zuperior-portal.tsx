@@ -104,7 +104,7 @@ export function MarketPulseRail(){
   const symbols=["EURUSD","XAUUSD","BTCUSD","NAS100","NIFTY50","USDJPY"];
   const precision=(s:string)=>state?.instruments.find(i=>i.symbol===s)?.precision??2;
   return <div className="market-pulse-rail">
-    <div className="pulse-label"><span className={cn("pulse-live-dot",!state?.market_data?.configured&&"pulse-warn")}/><b>MARKET PULSE</b><small>{refreshing?"SYNCING":state?.market_data?.configured?"TWELVE DATA":"DATA KEY REQUIRED"}</small></div>
+    <div className="pulse-label"><span className={cn("pulse-live-dot",!state?.market_data?.configured&&"pulse-warn")}/><b>MARKET PULSE</b><small>{refreshing?"SYNCING":state?.market_data?.configured?"TWELVE DATA":state?.quotes.some(q=>q.provider==="Coinbase Exchange"&&!q.is_stale)?"COINBASE CRYPTO":"DATA FEED LIMITED"}</small></div>
     <div className="pulse-scroll">{symbols.map(symbol=>{
       const q=quotes.get(symbol),p=precision(symbol);
       return <Link href={"/terminal/?symbol="+symbol} key={symbol} className="pulse-item">
@@ -127,6 +127,7 @@ export function MarketExplorer({compact=false}:{compact?:boolean}){
   const categories:MarketCategory[]=["All","Forex","Stocks","Commodities","Indices","Crypto"];
   const favorites=state?.preferences?.watchlist_symbols||[];
   const featured=["EURUSD","GBPUSD","USDJPY","XAUUSD","XAGUSD","BTCUSD","ETHUSD","NAS100","US30","US500","NIFTY50","USDINR","SOLUSD","SENSEX"];
+  const coinbaseActive=Boolean(state?.quotes.some(q=>q.provider==="Coinbase Exchange"&&!q.is_stale));
   const results=useMemo(()=>{
     let items=(state?.instruments||[]) as PInstrument[];
     const q=search.trim().toLowerCase();
@@ -160,7 +161,7 @@ export function MarketExplorer({compact=false}:{compact?:boolean}){
       <div><span className="portal-eyebrow">MARKET DISCOVERY</span><h2>Find your next <em>market.</em></h2><p>Search the full catalogue, build your watchlist and jump directly into the trading terminal.</p></div>
       <div className="market-explorer-meta"><b>{state?.instruments.length||"—"}</b><span>available instruments</span><button onClick={()=>void refresh()}><RefreshCw size={13}/> {refreshing?"Updating":"Refresh quotes"}</button></div>
     </div>
-    <div className={cn("market-data-connection-banner",state?.market_data?.configured?"configured":"not-configured")}><span className="market-data-connection-indicator"/><div><b>{state?.market_data?.configured?"Twelve Data provider configured":"Live market-data key not connected"}</b><small>{state?.market_data?.configured?"REST snapshots · "+(state.market_data.streaming?"streaming enabled":"no WebSocket stream")+" · "+state.market_data.quotes_with_execution+" quotes with bid/ask":"Add TWELVE_DATA_API_KEY to Supabase Edge Function secrets. Public live market display requires a suitable commercial data licence."}</small></div><span className="market-data-mode-tag">{state?.market_data?.configured?"SNAPSHOT MODE":"NOT CONNECTED"}</span></div>
+    <div className={cn("market-data-connection-banner",state?.market_data?.configured||coinbaseActive?"configured":"not-configured")}><span className="market-data-connection-indicator"/><div><b>{state?.market_data?.configured?"Twelve Data provider configured":coinbaseActive?"Coinbase Exchange crypto feed active":"Live market-data provider not connected"}</b><small>{state?.market_data?.configured?"REST snapshots · "+(state.market_data.streaming?"streaming enabled":"no WebSocket stream")+" · "+state.market_data.quotes_with_execution+" quotes with bid/ask":coinbaseActive?"Public Coinbase Exchange bid/ask for supported crypto pairs · add TWELVE_DATA_API_KEY for FX, gold, indices and stocks.":"Add TWELVE_DATA_API_KEY to Supabase Edge Function secrets for FX, gold, indices and stocks. Crypto pairs use the public Coinbase Exchange feed where listed."}</small></div><span className="market-data-mode-tag">{state?.market_data?.configured?"SNAPSHOT MODE":coinbaseActive?"CRYPTO ONLY":"NOT CONNECTED"}</span></div>
     <div className="market-explorer-toolbar">
       <label className="market-search"><Search size={16}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search by symbol, name or asset class…"/><kbd>/</kbd></label>
       <button className={cn("watch-only-toggle",watchOnly&&"active")} onClick={()=>setWatchOnly(v=>!v)}><Star size={13} fill={watchOnly?"currentColor":"none"}/> Watchlist only</button>

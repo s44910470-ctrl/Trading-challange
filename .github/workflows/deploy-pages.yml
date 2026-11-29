@@ -1,4 +1,4 @@
-name: Deploy Zuperior Trading Arena
+name: Deploy Zuperior Demo Trading Terminal
 on:
   push:
     branches: [main]

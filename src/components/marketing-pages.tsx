@@ -31,6 +31,7 @@ export function MarketingShell({children,active}:{children:ReactNode;active?:str
         <div className="marketing-mobile-menu-list">
           {nav.map(n=><Link key={n.href} href={n.href}>{n.label}</Link>)}
           <Link href="/demo-trading/">Demo Account</Link>
+          <Link href="/contact/">Contact</Link>
           <Link href="/terminal/">Open Terminal</Link>
         </div>
       </details>
@@ -43,7 +44,7 @@ export function MarketingShell({children,active}:{children:ReactNode;active?:str
           <p>Explore global markets, practise with virtual funds and build confidence with a modern trading workspace.</p>
           <span className="footer-demo-note">Independent demo recreation · Virtual funds only</span>
         </div>
-        <div className="footer-col"><b>Explore</b><Link href="/markets/">Markets</Link><Link href="/platforms/">Platforms</Link><Link href="/why-zuperior/">Why Zuperior</Link></div>
+        <div className="footer-col"><b>Explore</b><Link href="/dashboard/">Dashboard</Link><Link href="/markets/">Markets</Link><Link href="/platforms/">Platforms</Link><Link href="/academy/">Learning Hub</Link><Link href="/why-zuperior/">Why Zuperior</Link></div>
         <div className="footer-col"><b>Tools</b><Link href="/tools/">Trading Calculators</Link><Link href="/tools/economic-calendar/">Economic Calendar</Link><Link href="/terminal/">Web Terminal</Link></div>
         <div className="footer-col"><b>Accounts</b><Link href="/demo-trading/">Demo Account</Link><Link href="/terminal/">Start Demo Trading</Link><Link href="/partners/">Partners</Link><Link href="/contact/">Contact</Link></div>
       </div>

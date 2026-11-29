@@ -120,7 +120,7 @@ export function HomePage(){
       <section className="premium-section premium-markets-section">
         <div className="marketing-container">
           <div className="premium-heading-row"><div><span className="portal-eyebrow">GLOBAL MARKET ACCESS</span><h2>One search.<br/><em>123 ways to explore.</em></h2><p>Discover Forex, stocks, indices, commodities and crypto through a single searchable market catalogue.</p></div><Link href="/markets/" className="header-cta">Explore all instruments <ArrowUpRight size={14}/></Link></div>
-          <MarketExplorer/>
+          <MarketExplorer compact/>
         </div>
       </section>
 

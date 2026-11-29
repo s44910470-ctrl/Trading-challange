@@ -361,9 +361,18 @@ Deno.serve(async(req:Request)=>{
       const take=body.take_profit==null||body.take_profit===""?null:num(body.take_profit,"take profit");
       const entry=side==="BUY"?quote.ask:quote.bid;
       if(type!=="MARKET"&&trigger==null)return reply({error:"Set a trigger price for a pending order."},400);
-      if(stop!=null&&((side==="BUY"&&stop>=entry)||(side==="SELL"&&stop<=entry)))return reply({error:"Stop Loss is on the wrong side of the market."},400);
-      if(take!=null&&((side==="BUY"&&take<=entry)||(side==="SELL"&&take>=entry)))return reply({error:"Take Profit is on the wrong side of the market."},400);
-      const margin=quote.mid*inst.contractSize*lots/inst.leverage;
+      const validationPrice=type==="MARKET"?entry:Number(trigger);
+      if(stop!=null&&((side==="BUY"&&stop>=validationPrice)||(side==="SELL"&&stop<=validationPrice)))return reply({error:"Stop Loss is on the wrong side of the order price."},400);
+      if(take!=null&&((side==="BUY"&&take<=validationPrice)||(side==="SELL"&&take>=validationPrice)))return reply({error:"Take Profit is on the wrong side of the order price."},400);
+      const orderQuotes=new Map<string,Quote>([[quote.symbol,quote]]);
+      if(inst.conversionSymbol){
+        const conversion=await fetchYahooQuote(db,inst.conversionSymbol);
+        if(!conversion||conversion.is_stale)return reply({error:"A fresh USD conversion quote is required for "+symbol+"."},503);
+        orderQuotes.set(conversion.symbol,conversion);
+      }
+      const conversionRate=usdConversion(symbol,orderQuotes);
+      if(conversionRate==null)return reply({error:"USD conversion is unavailable for "+symbol+"."},503);
+      const margin=quote.mid*inst.contractSize*lots*conversionRate/inst.leverage;
       const {data:order,error}=await db.rpc("create_demo_order",{
         p_account_id:account.id,p_symbol:symbol,p_side:side,p_order_type:type,p_lots:lots,
         p_entry_price:entry,p_trigger_price:trigger,p_stop_loss:stop,p_take_profit:take,

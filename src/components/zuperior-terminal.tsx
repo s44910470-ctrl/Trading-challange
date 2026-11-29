@@ -297,7 +297,7 @@ export default function ZuperiorTerminal(){
     {(error||notice)&&<div className={cls("zt-toast",error?"error":"success")}>{error||notice}<button onClick={()=>{setError("");setNotice("");}}><X size={14}/></button></div>}
 
     <div className="zt-workspace">
-      <aside className={cls("watchlist-panel",showWatchlist&&"mobile-open")}>
+      <aside className={cls("watchlist-panel",!expandedWatchlist&&"collapsed",showWatchlist&&"mobile-open")}>
         <div className="panel-title-row"><div><span className="overline">MARKET WATCH</span><h2>Instruments</h2></div><button className="icon-button" onClick={()=>setExpandedWatchlist(v=>!v)} aria-label="Collapse watchlist"><PanelLeft size={16}/></button></div>
         <div className="watchlist-tabs">{CATEGORIES.map(c=><button key={c} onClick={()=>setCategory(c)} className={category===c?"active":""}>{c==="Favorites"?<Star size={12}/>:null}{c==="Favorites"?"Fav":c}</button>)}</div>
         <div className="watchlist-search"><Search size={14}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Find instrument"/></div>
@@ -346,6 +346,13 @@ export default function ZuperiorTerminal(){
         <div className={cls("chart-grid", "layout-"+layout)}>
           {activeSlots.map((symbol,index)=><div className={cls("chart-panel",activeChart===index&&"active-chart")} key={index}>
             {chartHeader(symbol,index)}
+            {openOrders.filter(o=>o.symbol===symbol).length>0&&<div className="chart-position-overlay">
+              {openOrders.filter(o=>o.symbol===symbol).map(o=><div className={cls("chart-position-chip",o.side==="BUY"?"buy":"sell")} key={o.id}>
+                <span>{o.side} {fmt(o.lots,2)} LOT</span>
+                <b>{o.floating_pnl==null?"P/L —":(o.floating_pnl>=0?"+":"")+money(o.floating_pnl)}</b>
+                <small>Entry {fmt(o.entry_price,state?.instruments.find(i=>i.symbol===symbol)?.precision??2)} · Mark {fmt(o.current_price,state?.instruments.find(i=>i.symbol===symbol)?.precision??2)}</small>
+              </div>)}
+            </div>}
             <TradingChart symbol={symbol} timeframe={timeframe} selected={activeChart===index} onSelect={()=>{setActiveChart(index);setSelectedSymbol(symbol);}}/>
           </div>)}
         </div>

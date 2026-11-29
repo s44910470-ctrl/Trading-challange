@@ -1,13 +1,13 @@
-# Zuperior Demo Workspace — Setup & Operations
+# Zuperior Trading Workspace — Setup & Operations
 
 ## Current product
 
 The repository now hosts a Zuperior-style public website and a separate paper-trading workspace. The old two-player challenge interface is no longer the active product.
 
 - Public home and product pages: GitHub Pages.
-- Demo dashboard, terminal, market explorer and trade journal: GitHub Pages frontend.
-- Demo accounts, sessions, orders, alerts, quotes and preferences: Supabase.
-- Quotes: Yahoo Finance Chart API through the Edge Function.
+- Paper account dashboard, terminal, market explorer and trade journal: GitHub Pages frontend.
+- Paper accounts, sessions, orders, alerts, quotes and preferences: Supabase.
+- Quotes: Twelve Data REST quote API through the Supabase Edge Function. The provider key is server-side.
 - Charts, technical snapshot, news and economic calendar: embedded TradingView widgets.
 
 All account balances and orders in this deployment are virtual.
@@ -31,17 +31,17 @@ Function name: `zuperior-terminal`
 
 Source: `supabase/functions/zuperior-terminal/index.ts`
 
-The function uses server-side `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`. The service-role key must remain inside Supabase Edge Function secrets.
+The function uses server-side `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` and `TWELVE_DATA_API_KEY`. The service-role key and provider API key must remain inside Supabase Edge Function secrets.
 
 Browser requests include:
 - `apikey`: the public Supabase publishable key.
-- `x-demo-token`: a random browser session token.
+- `x-zuperior-session`: a random browser session token. The older `x-demo-token` header remains accepted for compatibility.
 
 The Edge Function hashes the token with SHA-256 before storing it in `demo_sessions`. A new session gets a virtual USD account with a $10,000 starting balance. Sessions expire after 90 days.
 
 ## Database objects
 
-The current demo backend uses:
+The current paper backend uses:
 
 - `public.demo_accounts`
 - `public.demo_sessions`
@@ -54,22 +54,26 @@ Server-only RPCs:
 - `public.create_demo_order(...)`
 - `public.close_demo_order(...)`
 
-The schema is recorded in `supabase/migrations/20261129145938_create_zuperior_demo_terminal.sql`. Browser roles do not have direct table privileges. RLS is enabled; Edge Function service-role access performs database operations after validating the demo session.
+The account schema is recorded in `supabase/migrations/20261129145938_create_zuperior_demo_terminal.sql`. Provider quote fields are added by `supabase/migrations/20261129160500_real_market_data_provider.sql`. Browser roles do not have direct table privileges. RLS is enabled; Edge Function service-role access performs database operations after validating the demo session.
 
 ## Market data
 
-The Edge Function requests Yahoo Finance chart quotes for the instrument mappings in `INSTRUMENTS`.
+The Edge Function requests quotes from Twelve Data using the symbol mappings in `INSTRUMENTS` and the `TWELVE_DATA_API_KEY` Supabase Edge Function secret.
 
-- Cache freshness for a quote: 10 seconds.
-- Terminal refresh interval: 15 seconds.
-- Portal/dashboard refresh interval: 20 seconds.
-- When bid/ask are returned, they are used as the reference.
-- When bid/ask are absent, the function estimates an indicative spread using the instrument's default spread percentage/minimum tick.
-- If an upstream request fails but a cached quote exists, the quote is marked stale. New orders are rejected when the required quote is stale.
+- REST snapshot cache freshness: 45 seconds.
+- Provider values carry a provider name, data-quality status, market state, price timestamp and receive timestamp.
+- A last/close price is shown as a market mark, not an executable quote.
+- A bid/ask pair is only marked executable when both sides are explicitly supplied by the provider, the quote is fresh and the market is open.
+- The previous Yahoo Finance fallback and synthetic percentage-based spread calculation have been removed.
+- If the provider fails, a cached value may be shown as stale, but it cannot be used for new orders, automatic fills or position P/L calculations.
 
-This is not a tick feed or a broker execution price. TradingView's chart is a separate chart/data embed, so its price may differ from the simulator quote.
+**Provider key required:** Add `TWELVE_DATA_API_KEY` under Supabase → Edge Functions → Secrets. Use a plan and display licence that permits your intended public website use. This variable is not configured in GitHub Pages and must never be exposed to the browser.
 
-## Demo account behaviour
+**Current status:** The Edge Function supports REST snapshots. A WebSocket relay source exists at `supabase/functions/market-stream/index.ts`, but it is not yet deployed or connected to the frontend. There is no broker execution connection. Paper orders remain simulated and can only be submitted when a fresh provider bid/ask pair is present.
+
+TradingView's chart embed is an independent chart/data source. Its price can differ from Twelve Data and is not used as a broker execution price.
+
+## Paper account behaviour
 
 - Starting virtual balance: $10,000 USD.
 - Account leverage defaults to 1:2000; actual instrument leverage is set in the backend instrument catalogue.
@@ -83,7 +87,7 @@ This is not a tick feed or a broker execution price. TradingView's chart is a se
 - Kill Switch blocks new orders; existing positions remain available to close.
 - Reset sets balance to $10,000, clears credit, releases Kill Switch and cancels active/pending orders. Closed history remains visible.
 
-The simulator is a practice environment, not an exchange-grade matching engine. Quote gaps can occur between refreshes, and stop levels are not guaranteed maximum-loss prices.
+The paper execution engine is a practice environment, not an exchange-grade matching engine. Quote gaps can occur between refreshes, and stop levels are not guaranteed maximum-loss prices.
 
 ## Market catalogue
 
@@ -104,7 +108,7 @@ TradingView embeds are used for:
 - Market news timeline.
 - Economic calendar.
 
-These are separate third-party embeds and are not used for server-side order pricing or fill decisions. If a widget is blocked or unavailable, the demo quote/order flow can still function independently.
+These are separate third-party embeds and are not used for server-side order pricing or fill decisions. If a widget is blocked or unavailable, the paper workspace can still display the last known cached market data.
 
 ## Smoke test
 
@@ -134,7 +138,7 @@ The workflow uses a separate one-off session and does not modify an existing bro
 - `/tools/` — Calculators, converter, technical overview and news
 - `/tools/economic-calendar/` — Economic calendar
 - `/academy/` — Learning Hub
-- `/demo-trading/` — Demo account onboarding
+- `/account/` — Paper account onboarding
 - `/partners/` — Partner information
 - `/why-zuperior/` — Product overview
 - `/contact/` — Contact information

@@ -295,14 +295,14 @@ export default function ZuperiorTerminal(){
       <div className="zt-top-right">
         <div className="connection-chip"><i/>{refreshing?"SYNCING":"CONNECTED"}</div>
         <button className={cls("kill-switch",state?.account.trading_paused&&"active")} onClick={killSwitch}><Shield size={15}/>{state?.account.trading_paused?"Trading paused":"Kill Switch"}</button>
-        <button className="demo-account-chip" onClick={()=>setMenuOpen(v=>!v)}><span className="demo-avatar"><Zap size={15}/></span><span><b>Paper Account</b><small>PAPER · USD</small></span><ChevronDown size={14}/></button>
+        <button className="account-chip" onClick={()=>setMenuOpen(v=>!v)}><span className="account-avatar"><Zap size={15}/></span><span><b>Paper Account</b><small>PAPER · USD</small></span><ChevronDown size={14}/></button>
         <button className="mobile-menu-toggle" onClick={()=>setShowTicket(v=>!v)} aria-label="Open order ticket"><SlidersHorizontal size={18}/></button>
       </div>
     </header>
 
     {menuOpen&&<div className="account-menu">
       <div><small>ACCOUNT TYPE</small><b>Paper Account · 10000 USD</b></div>
-      <button onClick={()=>{setMenuOpen(false);if(window.confirm("Reset this paper account to $10,000 and cancel active orders?"))void send("reset_demo").then(()=>notify("Demo account reset")).catch(()=>{});}}>Reset paper account</button>
+      <button onClick={()=>{setMenuOpen(false);if(window.confirm("Reset this paper account to $10,000 and cancel active orders?"))void send("reset_demo").then(()=>notify("Paper account reset")).catch(()=>{});}}>Reset paper account</button>
       <button onClick={()=>{setMenuOpen(false);setPanelTab("alerts");setShowBottom(true);}}>Price alerts</button>
     </div>}
 

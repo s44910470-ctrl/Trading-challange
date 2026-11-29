@@ -97,6 +97,8 @@ export default function ZuperiorTerminal(){
   const [expandedWatchlist,setExpandedWatchlist]=useState(true);
   const [theme,setTheme]=useState<"dark"|"light">("dark");
   const searchRef=useRef<HTMLInputElement|null>(null);
+  const buyActionRef=useRef<HTMLButtonElement|null>(null);
+  const sellActionRef=useRef<HTMLButtonElement|null>(null);
   const [lastUpdated,setLastUpdated]=useState("");
   const timer=useRef<number|null>(null);
   const refreshRef=useRef<((currentToken:string,symbols?:string[])=>Promise<void>)|null>(null);
@@ -187,13 +189,13 @@ export default function ZuperiorTerminal(){
       if(event.key==="Escape"){
         setShowWatchlist(false);setShowTicket(false);searchRef.current?.blur();return;
       }
-      // B/S open the order sheet with the intended side preselected by focusing
-      // the corresponding action; no order is submitted by a keyboard shortcut.
+      // B/S focus the corresponding trade action; the user must still
+      // confirm by pressing the visible order button.
       if(!editing&&!event.metaKey&&!event.ctrlKey&&!event.altKey&&event.key.toLowerCase()==="b"){
-        event.preventDefault();setShowTicket(true);return;
+        event.preventDefault();setShowTicket(true);window.setTimeout(()=>buyActionRef.current?.focus(),80);return;
       }
       if(!editing&&!event.metaKey&&!event.ctrlKey&&!event.altKey&&event.key.toLowerCase()==="s"){
-        event.preventDefault();setShowTicket(true);return;
+        event.preventDefault();setShowTicket(true);window.setTimeout(()=>sellActionRef.current?.focus(),80);return;
       }
     };
     window.addEventListener("keydown",onKeyDown);
@@ -422,7 +424,7 @@ export default function ZuperiorTerminal(){
         <div className="market-pending-tabs"><button className={orderType==="MARKET"?"active":""} onClick={()=>setOrderType("MARKET")}>Market</button><button className={orderType!=="MARKET"?"active":""} onClick={()=>setOrderType(orderType==="MARKET"?"LIMIT":orderType)} >Pending</button></div>
         {orderType!=="MARKET"&&<div className="pending-type"><button className={orderType==="LIMIT"?"active":""} onClick={()=>setOrderType("LIMIT")}>Limit</button><button className={orderType==="STOP"?"active":""} onClick={()=>setOrderType("STOP")}>Stop</button></div>}
         <div className="ticket-fields">
-          <label>VOLUME <span>LOTS</span><div className="stepper-input"><button onClick={()=>setLots(v=>String(Math.max(.01,Number(v)-.01).toFixed(2)))} aria-label="Decrease volume"><Minus size={13}/></button><input type="number" inputMode="decimal" min="0.01" max="100" step="0.01" value={lots} onChange={e=>setLots(e.target.value)}/><button onClick={()=>setLots(v=>String(Math.min(100,Number(v)+.01).toFixed(2)))} aria-label="Increase volume"><Plus size={13}/></button></div></label>
+          <label>VOLUME <span>LOTS</span><div className="stepper-input"><button onClick={()=>setLots(v=>String(Math.max(.01,Number(v)-.01).toFixed(2)))} aria-label="Decrease volume"><Minus size={13}/></button><input type="number" inputMode="decimal" min="0.01" max="100" step="0.01" value={lots} onChange={e=>setLots(e.target.value)}/><button onClick={()=>setLots(v=>String(Math.min(100,Number(v)+.01).toFixed(2)))} aria-label="Increase volume"><Plus size={13}/></button></div><div className="ticket-lot-presets" aria-label="Quick volume presets">{["0.01","0.05","0.10","0.50","1.00"].map(value=><button type="button" key={value} className={Number(lots)===Number(value)?"active":""} onClick={()=>setLots(value)}>{value}</button>)}</div></label>
           {orderType!=="MARKET"&&<label>PRICE<input type="number" step="any" value={pendingPrice} onChange={e=>setPendingPrice(e.target.value)} placeholder="Trigger price"/></label>}
           <div className="ticket-input-row"><label>TAKE PROFIT <input type="number" step="any" value={takeProfit} onChange={e=>setTakeProfit(e.target.value)} placeholder="Optional"/></label><label>STOP LOSS <input type="number" step="any" value={stopLoss} onChange={e=>setStopLoss(e.target.value)} placeholder="Optional"/></label></div>
         </div>
@@ -433,8 +435,8 @@ export default function ZuperiorTerminal(){
         </div>}
         <div className="ticket-info-grid"><div><small>EST. MARGIN</small><b>{selectedQuote&&selectedInstrument&&selectedUsdConversion!=null?money(selectedQuote.mid*selectedInstrument.contractSize*Number(orderMode==="risk-calculator"?suggestedLots:lots||0)*selectedUsdConversion/selectedInstrument.leverage):"—"}</b></div><div><small>FREE MARGIN</small><b>{money(state?.account.free_margin)}</b></div></div>
         <div className="ticket-actions">
-          <button className="ticket-sell" disabled={!canTrade||(orderMode==="risk-calculator"?suggestedLots<0.01:(!Number.isFinite(Number(lots))||Number(lots)<0.01||Number(lots)>100))} onClick={()=>void placeOrder("SELL")}><span>Sell</span><b>{selectedQuote?fmt(selectedQuote.bid,selectedInstrument?.precision??2):"—"}</b></button>
-          <button className="ticket-buy" disabled={!canTrade||(orderMode==="risk-calculator"?suggestedLots<0.01:(!Number.isFinite(Number(lots))||Number(lots)<0.01||Number(lots)>100))} onClick={()=>void placeOrder("BUY")}><span>Buy</span><b>{selectedQuote?fmt(selectedQuote.ask,selectedInstrument?.precision??2):"—"}</b></button>
+          <button ref={sellActionRef} className="ticket-sell" aria-label={"Submit paper Sell for "+selectedSymbol} disabled={!canTrade||(orderMode==="risk-calculator"?suggestedLots<0.01:(!Number.isFinite(Number(lots))||Number(lots)<0.01||Number(lots)>100))} onClick={()=>void placeOrder("SELL")}><span>Sell</span><b>{selectedQuote?fmt(selectedQuote.bid,selectedInstrument?.precision??2):"—"}</b></button>
+          <button ref={buyActionRef} className="ticket-buy" aria-label={"Submit paper Buy for "+selectedSymbol} disabled={!canTrade||(orderMode==="risk-calculator"?suggestedLots<0.01:(!Number.isFinite(Number(lots))||Number(lots)<0.01||Number(lots)>100))} onClick={()=>void placeOrder("BUY")}><span>Buy</span><b>{selectedQuote?fmt(selectedQuote.ask,selectedInstrument?.precision??2):"—"}</b></button>
         </div>
         {orderMode==="one-click"&&<div className="one-click-warning"><Zap size={12}/> One-click is active. Price buttons submit orders immediately.</div>}
         {state?.account.trading_paused&&<div className="trading-paused-note"><Shield size={13}/> Kill Switch is active. New orders are paused.</div>}

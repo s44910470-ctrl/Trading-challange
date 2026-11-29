@@ -16,7 +16,7 @@ type Order={id:string;symbol:string;side:"BUY"|"SELL";order_type:"MARKET"|"LIMIT
 type Alert={id:string;symbol:string;condition:"ABOVE"|"BELOW";target_price:number;status:"active"|"triggered"|"cancelled";created_at:string;triggered_at:string|null};
 type Account={display_name:string;currency:string;balance:number;credit:number;equity:number;free_margin:number;margin:number;margin_level:number;total_pnl:number;floating_pnl:number;trading_paused:boolean;leverage:number};
 type Preferences={watchlist_symbols:string[];active_symbol:string;timeframe:string;chart_layout:number;chart_slots:string[];order_mode:string};
-type TerminalState={account:Account;instruments:Instrument[];quotes:Quote[];orders:Order[];closed:Order[];alerts:Alert[];triggered_alert_ids:string[];preferences:Preferences;market_data:{provider:string;configured:boolean;mode:string;streaming:boolean;quotes_with_execution:number;quotes_loaded:number};server_time:string};
+type TerminalState={account:Account;instruments:Instrument[];quotes:Quote[];orders:Order[];closed:Order[];alerts:Alert[];triggered_alert_ids:string[];preferences:Preferences;market_data:{provider:string;configured:boolean;twelve_data_configured?:boolean;crypto_fallback_available?:boolean;mode:string;streaming:boolean;quotes_with_execution:number;quotes_loaded:number};server_time:string};
 type PanelTab="open"|"pending"|"closed"|"alerts";
 type Category="Favorites"|"Forex"|"Stocks"|"Commodities"|"Indices"|"Crypto";
 
@@ -248,7 +248,7 @@ export default function ZuperiorTerminal(){
     setOrderMode(mode);persistPreferences({order_mode:mode});
   };
   const placeOrder=async(side:"BUY"|"SELL")=>{
-    if(!canTrade){setError(state?.account.trading_paused?"Kill Switch is active. Trading is paused.":!state?.market_data?.configured?"Connect a licensed Twelve Data feed in Supabase before using fresh market data.":!selectedQuote?.execution_available?"This quote has no executable bid/ask. A connected broker quote feed is required for order execution.":"The market is closed or its quote is stale.");return;}
+    if(!canTrade){setError(state?.account.trading_paused?"Kill Switch is active. Trading is paused.":!selectedQuote?selectedInstrument?.category==="Crypto"?"No live Coinbase Exchange quote is available for "+selectedSymbol+". Refresh the market feed.":"Add TWELVE_DATA_API_KEY in Supabase to load live FX, metals, indices and stock quotes.":!selectedQuote.execution_available?selectedQuote.provider+" has not supplied a fresh bid/ask for "+selectedSymbol+".":"The market is closed or its quote is stale.");return;}
     const actualLots=orderMode==="risk-calculator"&&suggestedLots>0?suggestedLots:Number(lots);
     try{
       const data=await send("order",{
@@ -293,7 +293,7 @@ export default function ZuperiorTerminal(){
       <button className="mobile-watchlist-toggle" onClick={()=>setShowWatchlist(v=>!v)} aria-label="Open watchlist"><PanelLeft size={18}/></button>
       <div className="zt-top-search"><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search markets, symbols…"/><kbd>⌘ K</kbd></div>
       <div className="zt-top-right">
-        <div className={cls("connection-chip",state?.market_data?.configured?"data-configured":"data-unconfigured")}><i/>{refreshing?"SYNCING":state?.market_data?.configured?"TWELVE DATA":"DATA KEY REQUIRED"}</div><span className="broker-state-chip">BROKER · NOT CONNECTED</span>
+        <div className={cls("connection-chip",state?.market_data?.configured||selectedQuote?.execution_available?"data-configured":"data-unconfigured")}><i/>{refreshing?"SYNCING":selectedQuote?.execution_available?selectedQuote.provider.toUpperCase():selectedInstrument?.category==="Crypto"?"CRYPTO FEED OFFLINE":state?.market_data?.configured?"TWELVE DATA":"DATA KEY REQUIRED"}</div><span className="broker-state-chip">PAPER · SIMULATED</span>
         <button className={cls("kill-switch",state?.account.trading_paused&&"active")} onClick={killSwitch}><Shield size={15}/>{state?.account.trading_paused?"Trading paused":"Kill Switch"}</button>
         <button className="account-chip" onClick={()=>setMenuOpen(v=>!v)}><span className="account-avatar"><Zap size={15}/></span><span><b>Paper Account</b><small>PAPER · USD</small></span><ChevronDown size={14}/></button>
         <button className="mobile-menu-toggle" onClick={()=>setShowTicket(v=>!v)} aria-label="Open order ticket"><SlidersHorizontal size={18}/></button>
@@ -338,7 +338,7 @@ export default function ZuperiorTerminal(){
           <div className="selected-market">
             <div className="selected-market-icon">{selectedInstrument?.symbol.slice(0,2)||"FX"}</div>
             <div><b>{selectedInstrument?.symbol||selectedSymbol}</b><small>{selectedInstrument?.name||"Select a market"} · {selectedInstrument?.category||"Market"}</small></div>
-            <span className={cls("market-status",selectedQuote?.is_stale?"delayed":"")}>{!state?.market_data?.configured?"PROVIDER REQUIRED":selectedQuote?.is_stale?"STALE":selectedQuote?.market_state==="CLOSED"?"MARKET CLOSED":selectedQuote?.execution_available?"BID / ASK READY":selectedQuote?"MARK PRICE ONLY":"NO QUOTE"}</span>
+            <span className={cls("market-status",selectedQuote?.is_stale?"delayed":"")}>{!selectedQuote?(selectedInstrument?.category==="Crypto"?"EXCHANGE QUOTE PENDING":"PROVIDER REQUIRED"):selectedQuote.is_stale?"STALE":selectedQuote.market_state==="CLOSED"?"MARKET CLOSED":selectedQuote.execution_available?"BID / ASK READY":"MARK PRICE ONLY"}</span>
           </div>
           <div className="market-title-actions">
             <div className="quick-price"><small>SELL</small><b className="sell-text">{selectedQuote?fmt(selectedQuote.bid,selectedInstrument?.precision??2):"—"}</b></div>
@@ -368,7 +368,7 @@ export default function ZuperiorTerminal(){
             <TradingChart symbol={symbol} timeframe={timeframe} selected={activeChart===index} onSelect={()=>{setActiveChart(index);setSelectedSymbol(symbol);}}/>
           </div>)}
         </div>
-        <div className="chart-statusbar"><span><i className={cls("status-led",(!selectedQuote||selectedQuote.is_stale)&&"stale")}/>{selectedQuote?.source||(state?.market_data?.configured?"Waiting for the provider quote":"Twelve Data key required in Supabase Edge Function secrets")}</span><span>{selectedQuote?.price_as_of?"Price as of "+stamp(selectedQuote.price_as_of):"No provider timestamp"} · Received {lastUpdated||"—"}</span></div>
+        <div className="chart-statusbar"><span><i className={cls("status-led",(!selectedQuote||selectedQuote.is_stale)&&"stale")}/>{selectedQuote?.source||(selectedInstrument?.category==="Crypto"?"Waiting for a Coinbase Exchange quote":"Twelve Data key required in Supabase Edge Function secrets")}</span><span>{selectedQuote?.price_as_of?"Price as of "+stamp(selectedQuote.price_as_of):"No provider timestamp"} · Received {lastUpdated||"—"}</span></div>
       </section>
 
       <aside className={cls("order-panel",showTicket&&"mobile-open")}>
@@ -403,7 +403,7 @@ export default function ZuperiorTerminal(){
         </div>
         {orderMode==="one-click"&&<div className="one-click-warning"><Zap size={12}/> One-click is active. Price buttons submit orders immediately.</div>}
         {state?.account.trading_paused&&<div className="trading-paused-note"><Shield size={13}/> Kill Switch is active. New orders are paused.</div>}
-        <div className="ticket-footer-note">{selectedQuote?.execution_available?"Paper execution · simulated fills at provider bid/ask":"Trading locked · connect licensed data and broker bid/ask"} </div>
+        <div className="ticket-footer-note">{selectedQuote?.execution_available?"Paper execution · simulated fills at "+selectedQuote.provider+" bid/ask":selectedInstrument?.category==="Crypto"?"Crypto quote unavailable · refresh the Coinbase Exchange feed":"Trading locked · add a licensed Twelve Data feed for this market"}</div>
       </aside>
     </div>
 

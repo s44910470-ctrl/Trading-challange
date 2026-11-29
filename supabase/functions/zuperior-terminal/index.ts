@@ -62,6 +62,11 @@ const INSTRUMENTS: Instrument[] = [
   I("NZDCHF","New Zealand Dollar / Swiss Franc","Forex","NZDCHF=X",100000,2000,5,"CHF","USDCHF",true),
   I("CADCHF","Canadian Dollar / Swiss Franc","Forex","CADCHF=X",100000,2000,5,"CHF","USDCHF",true),
   I("GBPCHF","British Pound / Swiss Franc","Forex","GBPCHF=X",100000,2000,5,"CHF","USDCHF",true),
+  I("USDINR","US Dollar / Indian Rupee","Forex","INR=X",100000,2000,3,"INR"),
+  I("USDHKD","US Dollar / Hong Kong Dollar","Forex","HKD=X",100000,2000,4,"HKD"),
+  I("USDSEK","US Dollar / Swedish Krona","Forex","SEK=X",100000,2000,4,"SEK"),
+  I("USDNOK","US Dollar / Norwegian Krone","Forex","NOK=X",100000,2000,4,"NOK"),
+  I("USDMXN","US Dollar / Mexican Peso","Forex","MXN=X",100000,2000,4,"MXN"),
   I("XAUUSD","Gold / US Dollar","Commodities","XAUUSD=X",100,500,2),
   I("XAGUSD","Silver / US Dollar","Commodities","XAGUSD=X",5000,500,3),
   I("USOIL","WTI Crude Oil","Commodities","CL=F",1000,200,2),
@@ -237,7 +242,8 @@ async function loadState(db:any,account:any,symbols:string[]) {
   const {data:active}=await db.from("demo_orders").select("*").eq("account_id",account.id).in("status",["open","pending"]).order("created_at",{ascending:false});
   const {data:closed}=await db.from("demo_orders").select("*").eq("account_id",account.id).eq("status","closed").order("closed_at",{ascending:false}).limit(100);
   const {data:alerts}=await db.from("demo_alerts").select("*").eq("account_id",account.id).order("created_at",{ascending:false}).limit(100);
-  const needed=[...new Set([...symbols,...watchlist.slice(0,8),...(active||[]).map((x:any)=>x.symbol),...(alerts||[]).filter((x:any)=>x.status==="active").map((x:any)=>x.symbol)])].filter(s=>bySymbol.has(s)).slice(0,26);
+  const visible=[...new Set([...symbols,...watchlist.slice(0,8),...(active||[]).map((x:any)=>x.symbol),...(alerts||[]).filter((x:any)=>x.status==="active").map((x:any)=>x.symbol)])].filter(s=>bySymbol.has(s));
+  const needed=[...new Set([...visible,...visible.map((s:string)=>bySymbol.get(s)?.conversionSymbol).filter(Boolean)])].filter(s=>bySymbol.has(s as string)).slice(0,30) as string[];
   const quotesList=await Promise.all(needed.map(s=>fetchYahooQuote(db,s)));
   const quoteMap=new Map<string,Quote>();
   for(const q of quotesList)if(q)quoteMap.set(q.symbol,q);
@@ -337,9 +343,13 @@ Deno.serve(async(req:Request)=>{
         await db.from("demo_orders").update({status:"cancelled"}).eq("id",order.id);
       } else {
         if(order.status!=="open")return reply({error:"Only open positions can be closed."},409);
-        const quote=await fetchYahooQuote(db,order.symbol);
+        const instrument=bySymbol.get(order.symbol)!;
+        const symbols=[order.symbol,...(instrument.conversionSymbol?[instrument.conversionSymbol]:[])];
+        const qlist=await Promise.all(symbols.map(s=>fetchYahooQuote(db,s)));
+        const quoteMap=new Map<string,Quote>();for(const q of qlist)if(q)quoteMap.set(q.symbol,q);
+        const quote=quoteMap.get(order.symbol);
         if(!quote||quote.is_stale)return reply({error:"A fresh quote is required to close this position."},503);
-        await closeOrder(db,account.id,order,quote,new Map([[quote.symbol,quote]]));
+        await closeOrder(db,account.id,order,quote,quoteMap);
       }
       return reply({ok:true,state:await loadState(db,account,[order.symbol])});
     }
@@ -365,7 +375,8 @@ Deno.serve(async(req:Request)=>{
     }
     if(action==="close_all") {
       const {data:open}=await db.from("demo_orders").select("*").eq("account_id",account.id).eq("status","open");
-      const symbols=[...new Set((open||[]).map((o:any)=>o.symbol))];
+      const orderSymbols=[...new Set((open||[]).map((o:any)=>o.symbol))];
+      const symbols=[...new Set([...orderSymbols,...orderSymbols.map((s:string)=>bySymbol.get(s)?.conversionSymbol).filter(Boolean)])].filter(s=>bySymbol.has(s as string)) as string[];
       const fetched=await Promise.all(symbols.map((s:string)=>fetchYahooQuote(db,s)));
       const quoteMap=new Map<string,Quote>();for(const q of fetched)if(q)quoteMap.set(q.symbol,q);
       for(const order of open||[]) {

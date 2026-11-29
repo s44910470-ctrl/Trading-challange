@@ -9,7 +9,7 @@ import {
   ChartCandlestick, ArrowDownRight, ArrowUpRight, Volume2
 } from "lucide-react";
 
-type Instrument={symbol:string;name:string;category:string;precision:number;leverage:number};
+type Instrument={symbol:string;name:string;category:string;precision:number;leverage:number;contractSize:number};
 type Quote={symbol:string;mid:number;bid:number;ask:number;spread:number;source:string;currency:string;market_state:string;price_as_of:string;received_at:string;is_stale:boolean};
 type Order={id:string;symbol:string;side:"BUY"|"SELL";order_type:"MARKET"|"LIMIT"|"STOP";status:"open"|"pending"|"closed"|"cancelled";lots:number;entry_price:number|null;trigger_price:number|null;exit_price:number|null;stop_loss:number|null;take_profit:number|null;realized_profit:number|null;floating_pnl:number|null;current_price:number|null;margin_used:number;created_at:string;opened_at:string|null;closed_at:string|null};
 type Alert={id:string;symbol:string;condition:"ABOVE"|"BELOW";target_price:number;status:"active"|"triggered"|"cancelled";created_at:string;triggered_at:string|null};
@@ -105,7 +105,7 @@ export default function ZuperiorTerminal(){
   const filteredInstruments=useMemo(()=>{
     const q=query.trim().toLowerCase();
     return (state?.instruments||[]).filter(i=>{
-      const inCategory=category==="Favorites"?favorites.includes(i.symbol):i.category===category;
+      const inCategory=q?true:(category==="Favorites"?favorites.includes(i.symbol):i.category===category);
       return inCategory&&(!q||i.symbol.toLowerCase().includes(q)||i.name.toLowerCase().includes(q));
     });
   },[state?.instruments,category,favorites,query]);
@@ -117,7 +117,7 @@ export default function ZuperiorTerminal(){
     const equity=state?.account.equity||0;
     const risk=Math.max(0,Number(riskPercent)||0)/100*equity;
     const distance=Math.max(0,Number(riskDistance)||0);
-    const contract=selectedInstrument?.category==="Forex"?100000:selectedSymbol==="XAUUSD"?100:selectedSymbol==="XAGUSD"?5000:1;
+    const contract=selectedInstrument?.contractSize??(selectedInstrument?.category==="Forex"?100000:selectedSymbol==="XAUUSD"?100:selectedSymbol==="XAGUSD"?5000:1);
     if(!distance||!contract)return 0;
     return Math.min(100,Math.max(0,Number((risk/(distance*contract)).toFixed(2))));
   },[state?.account.equity,riskPercent,riskDistance,selectedInstrument,selectedSymbol]);
@@ -265,7 +265,7 @@ export default function ZuperiorTerminal(){
         <div className="zt-brand-text"><b>ZUPERIOR</b><span>TRADING TERMINAL</span></div>
       </div>
       <button className="mobile-watchlist-toggle" onClick={()=>setShowWatchlist(v=>!v)} aria-label="Open watchlist"><PanelLeft size={18}/></button>
-      <div className="zt-top-search"><Search size={16}/><input value={query} onChange={e=>{setQuery(e.target.value);if(e.target.value)setCategory("Forex");}} placeholder="Search markets, symbols…"/><kbd>⌘ K</kbd></div>
+      <div className="zt-top-search"><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search markets, symbols…"/><kbd>⌘ K</kbd></div>
       <div className="zt-top-right">
         <div className="connection-chip"><i/>{refreshing?"SYNCING":"CONNECTED"}</div>
         <button className={cls("kill-switch",state?.account.trading_paused&&"active")} onClick={killSwitch}><Shield size={15}/>{state?.account.trading_paused?"Trading paused":"Kill Switch"}</button>

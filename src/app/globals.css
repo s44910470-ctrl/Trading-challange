@@ -1490,3 +1490,125 @@ html:has(.marketing-site),body:has(.marketing-site){height:auto;min-height:100%;
   .summary-live b,.summary-total b{font-size:8px}
   .close-all-button{margin-left:3px;padding:0 5px;font-size:6.5px}
 }
+
+
+/* Zuperior motion system — crisp, low-cost terminal animations */
+.zt-brand-mark{
+  position:relative;
+  isolation:isolate;
+  animation:zt-brand-breathe 4.8s ease-in-out infinite;
+}
+.zt-brand-mark::after{
+  content:"";
+  position:absolute;
+  inset:-3px;
+  z-index:-1;
+  border:1px solid rgba(172,143,255,.38);
+  border-radius:12px;
+  opacity:0;
+  pointer-events:none;
+  animation:zt-brand-ring 4.8s ease-out infinite;
+}
+.zt-brand-mark svg{animation:zt-bolt-float 3.8s ease-in-out infinite}
+.zt-topbar{animation:zt-surface-in .42s cubic-bezier(.2,.75,.25,1) both}
+.terminal-pnl-strip{
+  position:relative;
+  overflow:hidden;
+  animation:zt-surface-in .48s .05s cubic-bezier(.2,.75,.25,1) both;
+}
+.terminal-pnl-strip::after{
+  content:"";
+  position:absolute;
+  top:0;
+  bottom:0;
+  left:-45%;
+  width:32%;
+  pointer-events:none;
+  background:linear-gradient(105deg,transparent,rgba(164,139,255,.065),transparent);
+  animation:zt-sheen 9s ease-in-out 1.2s infinite;
+}
+.terminal-pnl-metric{transition:transform .24s ease,filter .24s ease}
+.terminal-pnl-metric>b{transition:color .22s ease,text-shadow .22s ease}
+.pnl-live-value{display:inline-block;animation:zt-value-pop .42s cubic-bezier(.2,.8,.2,1) both}
+.zt-workspace{animation:zt-surface-in .5s .08s cubic-bezier(.2,.75,.25,1) both}
+.zt-workspace,.terminal-pnl-strip,.zt-topbar,.bottom-terminal-panel,.account-summary-bar,.mobile-bottom-nav{backface-visibility:hidden}
+.bottom-terminal-panel{animation:zt-surface-in .45s .12s ease-out both}
+.account-summary-bar{animation:zt-surface-in .45s .16s ease-out both}
+.mobile-bottom-nav{animation:zt-surface-in .48s .18s ease-out both}
+.connection-chip i,.chart-live-dot:not(.stale),.status-led:not(.stale),.pulse-live-dot:not(.pulse-warn){animation:zt-live-pulse 2.4s ease-in-out infinite}
+.chart-position-chip{animation:zt-chip-in .38s cubic-bezier(.2,.8,.2,1) both}
+.chart-position-chip:nth-child(2){animation-delay:.06s}
+.chart-position-chip:nth-child(3){animation-delay:.12s}
+.zt-toast{animation:zt-toast-in .28s cubic-bezier(.2,.8,.2,1) both}
+.zt-topbar button,.watchlist-panel button,.chart-toolbar button,.order-panel button,.bottom-terminal-panel button,.account-summary-bar button,.mobile-bottom-nav button{
+  transition:transform .16s ease,filter .18s ease,border-color .18s ease,background-color .18s ease,color .18s ease,box-shadow .18s ease;
+}
+.chart-panel{transition:border-color .22s ease,box-shadow .22s ease}
+.watchlist-row{transition:background-color .2s ease,border-color .2s ease}
+.chart-position-chip>b{transition:color .22s ease}
+@keyframes zt-brand-breathe{
+  0%,100%{box-shadow:0 5px 18px #825de62b,0 0 0 0 rgba(145,111,235,0)}
+  50%{box-shadow:0 7px 24px #825de652,0 0 19px 1px rgba(145,111,235,.2)}
+}
+@keyframes zt-brand-ring{
+  0%{transform:scale(.92);opacity:0}
+  18%{opacity:.7}
+  75%,100%{transform:scale(1.28);opacity:0}
+}
+@keyframes zt-bolt-float{
+  0%,100%{transform:translateY(0) rotate(0deg)}
+  50%{transform:translateY(-1.5px) rotate(-4deg)}
+}
+@keyframes zt-live-pulse{
+  0%,100%{opacity:1;filter:drop-shadow(0 0 2px rgba(25,185,138,.22))}
+  50%{opacity:.68;filter:drop-shadow(0 0 6px rgba(25,185,138,.72))}
+}
+@keyframes zt-surface-in{
+  from{opacity:0;transform:translateY(7px)}
+  to{opacity:1;transform:translateY(0)}
+}
+@keyframes zt-sheen{
+  0%,18%{transform:translateX(0);opacity:0}
+  28%{opacity:1}
+  48%{transform:translateX(510%);opacity:0}
+  100%{transform:translateX(510%);opacity:0}
+}
+@keyframes zt-value-pop{
+  0%{opacity:.45;transform:translateY(4px) scale(.985);text-shadow:0 0 0 transparent}
+  55%{opacity:1;text-shadow:0 0 14px currentColor}
+  100%{transform:translateY(0) scale(1);text-shadow:0 0 0 transparent}
+}
+@keyframes zt-chip-in{
+  from{opacity:0;transform:translateX(-7px) scale(.97)}
+  to{opacity:1;transform:translateX(0) scale(1)}
+}
+@keyframes zt-toast-in{
+  from{opacity:0;transform:translate(-50%,-8px) scale(.98)}
+  to{opacity:1;transform:translate(-50%,0) scale(1)}
+}
+@media(hover:hover) and (pointer:fine){
+  .zt-topbar button:hover,.watchlist-panel button:hover,.chart-toolbar button:hover,.order-panel button:hover,.bottom-terminal-panel button:hover,.account-summary-bar button:hover,.mobile-bottom-nav button:hover{
+    filter:brightness(1.13);
+  }
+  .zt-topbar button:hover,.watchlist-panel button:hover,.chart-toolbar button:hover,.order-panel button:hover,.bottom-terminal-panel button:hover,.account-summary-bar button:hover{
+    transform:translateY(-1px);
+  }
+  .chart-panel.active-chart:hover{box-shadow:inset 0 0 0 1px rgba(150,120,232,.2)}
+  .terminal-pnl-metric:hover{transform:translateY(-1px)}
+}
+.zt-topbar button:active,.watchlist-panel button:active,.chart-toolbar button:active,.order-panel button:active,.bottom-terminal-panel button:active,.account-summary-bar button:active,.mobile-bottom-nav button:active{
+  transform:scale(.97);
+}
+.zt-topbar button:focus-visible,.watchlist-panel button:focus-visible,.chart-toolbar button:focus-visible,.order-panel button:focus-visible,.bottom-terminal-panel button:focus-visible,.account-summary-bar button:focus-visible,.mobile-bottom-nav button:focus-visible{
+  outline:2px solid rgba(167,139,250,.8);
+  outline-offset:2px;
+}
+@media(prefers-reduced-motion:reduce){
+  .zt-brand-mark,.zt-brand-mark::after,.zt-brand-mark svg,.zt-topbar,.terminal-pnl-strip,.terminal-pnl-strip::after,.terminal-pnl-metric,.pnl-live-value,.zt-workspace,.bottom-terminal-panel,.account-summary-bar,.mobile-bottom-nav,.connection-chip i,.chart-live-dot,.status-led,.pulse-live-dot,.chart-position-chip,.zt-toast{
+    animation:none!important;
+    transition:none!important;
+  }
+  .zt-topbar button,.watchlist-panel button,.chart-toolbar button,.order-panel button,.bottom-terminal-panel button,.account-summary-bar button,.mobile-bottom-nav button{
+    transition:none!important;
+  }
+}

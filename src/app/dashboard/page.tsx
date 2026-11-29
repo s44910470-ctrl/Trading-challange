@@ -1,0 +1,3 @@
+import { MarketingShell } from "@/components/marketing-pages";
+import { DemoDashboard } from "@/components/zuperior-portal";
+export default function DashboardPage(){return <MarketingShell active="Dashboard"><section className="portal-page-shell"><DemoDashboard view="overview"/></section></MarketingShell>;}

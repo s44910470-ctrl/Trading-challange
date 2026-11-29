@@ -93,7 +93,6 @@ export default function ZuperiorTerminal(){
   const [showWatchlist,setShowWatchlist]=useState(false);
   const [showTicket,setShowTicket]=useState(false);
   const [showBottom,setShowBottom]=useState(true);
-  const [menuOpen,setMenuOpen]=useState(false);
   const [expandedWatchlist,setExpandedWatchlist]=useState(true);
   const [lastUpdated,setLastUpdated]=useState("");
   const timer=useRef<number|null>(null);
@@ -295,16 +294,16 @@ export default function ZuperiorTerminal(){
       <div className="zt-top-right">
         <div className={cls("connection-chip",state?.market_data?.configured||selectedQuote?.execution_available?"data-configured":"data-unconfigured")}><i/>{refreshing?"SYNCING":selectedQuote?.execution_available?selectedQuote.provider.toUpperCase():selectedInstrument?.category==="Crypto"?"CRYPTO FEED OFFLINE":state?.market_data?.configured?"TWELVE DATA":"DATA KEY REQUIRED"}</div><span className="broker-state-chip">PAPER · SIMULATED</span>
         <button className={cls("kill-switch",state?.account.trading_paused&&"active")} onClick={killSwitch}><Shield size={15}/>{state?.account.trading_paused?"Trading paused":"Kill Switch"}</button>
-        <button className="account-chip" onClick={()=>setMenuOpen(v=>!v)}><span className="account-avatar"><Zap size={15}/></span><span><b>Paper Account</b><small>PAPER · USD</small></span><ChevronDown size={14}/></button>
         <button className="mobile-menu-toggle" onClick={()=>setShowTicket(v=>!v)} aria-label="Open order ticket"><SlidersHorizontal size={18}/></button>
       </div>
     </header>
 
-    {menuOpen&&<div className="account-menu">
-      <div><small>ACCOUNT TYPE</small><b>Paper Account · 10000 USD</b></div>
-      <button onClick={()=>{setMenuOpen(false);if(window.confirm("Reset this paper account to $10,000 and cancel active orders?"))void send("reset_demo").then(()=>notify("Paper account reset")).catch(()=>{});}}>Reset paper account</button>
-      <button onClick={()=>{setMenuOpen(false);setPanelTab("alerts");setShowBottom(true);}}>Price alerts</button>
-    </div>}
+    <section className="terminal-pnl-strip" aria-label="Account profit and loss">
+      <div className="terminal-pnl-title"><span>ACCOUNT PERFORMANCE</span><b>TOTAL P&amp;L</b></div>
+      <strong className={totalPnl>=0?"positive":"negative"}>{totalPnl>=0?"+":""}{money(totalPnl)}</strong>
+      <span className="terminal-pnl-caption">REALIZED + FLOATING</span>
+      <div className="terminal-pnl-equity"><small>EQUITY</small><b>{money(state?.account.equity)}</b></div>
+    </section>
 
     {(error||notice)&&<div className={cls("zt-toast",error?"error":"success")}>{error||notice}<button onClick={()=>{setError("");setNotice("");}}><X size={14}/></button></div>}
 
@@ -451,12 +450,12 @@ export default function ZuperiorTerminal(){
     </section>
 
     <footer className="account-summary-bar">
-      <div className="summary-cell"><small>Equity</small><b>{money(state?.account.equity)}</b></div>
-      <div className="summary-cell"><small>Free Margin</small><b>{money(state?.account.free_margin)}</b></div>
-      <div className="summary-cell"><small>Balance</small><b>{money(state?.account.balance)}</b></div>
-      <div className="summary-cell"><small>Credit</small><b>{money(state?.account.credit)}</b></div>
-      <div className="summary-cell"><small>Margin</small><b>{money(state?.account.margin)}</b></div>
-      <div className="summary-cell"><small>Margin Level</small><b>{fmt(state?.account.margin_level,2)}%</b></div>
+      <div className="summary-cell summary-equity"><small>Equity</small><b>{money(state?.account.equity)}</b></div>
+      <div className="summary-cell summary-free"><small>Free Margin</small><b>{money(state?.account.free_margin)}</b></div>
+      <div className="summary-cell summary-balance"><small>Balance</small><b>{money(state?.account.balance)}</b></div>
+      <div className="summary-cell summary-credit"><small>Credit</small><b>{money(state?.account.credit)}</b></div>
+      <div className="summary-cell summary-margin"><small>Margin</small><b>{money(state?.account.margin)}</b></div>
+      <div className="summary-cell summary-level"><small>Margin Level</small><b>{fmt(state?.account.margin_level,2)}%</b></div>
       <div className="summary-cell summary-total"><small>Total P/L, USD</small><b className={totalPnl>=0?"positive":"negative"}>{totalPnl>=0?"+":""}{money(totalPnl)}</b></div>
       <button className="close-all-button" disabled={!openOrders.length} onClick={closeAll}>Close all</button>
     </footer>

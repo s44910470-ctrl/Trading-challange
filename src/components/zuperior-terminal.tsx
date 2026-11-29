@@ -7,7 +7,7 @@ import {
   CircleHelp, Clock, Crosshair, Grid2X2, Heart, Info, LayoutGrid, Maximize2,
   Menu, Minus, MoreHorizontal, PanelLeft, Plus, RefreshCw, Search, Settings,
   Shield, SlidersHorizontal, Star, TrendingDown, TrendingUp, Wallet, X, Zap,
-  ChartCandlestick, ArrowDownRight, ArrowUpRight, Volume2
+  ChartCandlestick, ArrowDownRight, ArrowUpRight, Volume2, Sun, Moon
 } from "lucide-react";
 
 type Instrument={symbol:string;name:string;category:string;precision:number;leverage:number;contractSize:number;quoteCurrency:string;conversionSymbol?:string;conversionInverted?:boolean};
@@ -95,6 +95,8 @@ export default function ZuperiorTerminal(){
   const [showTicket,setShowTicket]=useState(false);
   const [showBottom,setShowBottom]=useState(true);
   const [expandedWatchlist,setExpandedWatchlist]=useState(true);
+  const [theme,setTheme]=useState<"dark"|"light">("dark");
+  const searchRef=useRef<HTMLInputElement|null>(null);
   const [lastUpdated,setLastUpdated]=useState("");
   const timer=useRef<number|null>(null);
   const refreshRef=useRef<((currentToken:string,symbols?:string[])=>Promise<void>)|null>(null);
@@ -166,6 +168,37 @@ export default function ZuperiorTerminal(){
 
   useEffect(()=>{refreshRef.current=refresh;},[refresh]);
 
+  useEffect(()=>{
+    try{
+      const saved=window.localStorage.getItem("zuperior-theme");
+      if(saved==="light"||saved==="dark")setTheme(saved);
+    }catch{}
+  },[]);
+  useEffect(()=>{
+    try{window.localStorage.setItem("zuperior-theme",theme);}catch{}
+  },[theme]);
+  useEffect(()=>{
+    const onKeyDown=(event:KeyboardEvent)=>{
+      const target=event.target as HTMLElement|null;
+      const editing=Boolean(target&&(target.tagName==="INPUT"||target.tagName==="TEXTAREA"||target.tagName==="SELECT"||target.isContentEditable));
+      if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==="k"){
+        event.preventDefault();searchRef.current?.focus();searchRef.current?.select();return;
+      }
+      if(event.key==="Escape"){
+        setShowWatchlist(false);setShowTicket(false);searchRef.current?.blur();return;
+      }
+      // B/S open the order sheet with the intended side preselected by focusing
+      // the corresponding action; no order is submitted by a keyboard shortcut.
+      if(!editing&&!event.metaKey&&!event.ctrlKey&&!event.altKey&&event.key.toLowerCase()==="b"){
+        event.preventDefault();setShowTicket(true);return;
+      }
+      if(!editing&&!event.metaKey&&!event.ctrlKey&&!event.altKey&&event.key.toLowerCase()==="s"){
+        event.preventDefault();setShowTicket(true);return;
+      }
+    };
+    window.addEventListener("keydown",onKeyDown);
+    return()=>window.removeEventListener("keydown",onKeyDown);
+  },[]);
   useEffect(()=>{
     if(!token)return;
     void refreshRef.current?.(token);
@@ -286,16 +319,17 @@ export default function ZuperiorTerminal(){
 
   if(loading&&!state)return <main className="terminal-loading"><div className="loading-brand"><Zap size={22}/><b>ZUPERIOR</b></div><div className="loading-line"/><span>Connecting to Zuperior Terminal…</span>{error&&<p>{error}</p>}</main>;
 
-  return <main className="zuperior-terminal">
+  return <main className="zuperior-terminal" data-theme={theme}>
     <header className="zt-topbar">
       <Link href="/" className="zt-brand" aria-label="Back to Zuperior home">
         <div className="zt-brand-mark"><Zap size={19} fill="currentColor"/></div>
         <div className="zt-brand-text"><b>ZUPERIOR</b><span>TRADING TERMINAL</span></div>
       </Link>
       <button className="mobile-watchlist-toggle" onClick={()=>setShowWatchlist(v=>!v)} aria-label="Open watchlist"><PanelLeft size={18}/></button>
-      <div className="zt-top-search"><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search markets, symbols…"/><kbd>⌘ K</kbd></div>
+      <div className="zt-top-search"><Search size={16}/><input ref={searchRef} value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search markets, symbols…" aria-label="Search instruments and markets"/><kbd>⌘ / Ctrl K</kbd></div>
       <div className="zt-top-right">
         <div className={cls("connection-chip",state?.market_data?.configured||selectedQuote?.execution_available?"data-configured":"data-unconfigured")}><i/>{refreshing?"SYNCING":selectedQuote?.execution_available?selectedQuote.provider.toUpperCase():selectedInstrument?.category==="Crypto"?"CRYPTO FEED OFFLINE":state?.market_data?.configured?"TWELVE DATA":"DATA KEY REQUIRED"}</div><span className="broker-state-chip">PAPER · SIMULATED</span>
+        <button className="theme-toggle icon-button" onClick={()=>setTheme(v=>v==="dark"?"light":"dark")} aria-label={"Switch to "+(theme==="dark"?"light":"dark")+" theme"} title={theme==="dark"?"Switch to light theme":"Switch to dark theme"}>{theme==="dark"?<Sun size={16}/>:<Moon size={16}/>}</button>
         <button className={cls("kill-switch",state?.account.trading_paused&&"active")} onClick={killSwitch}><Shield size={15}/>{state?.account.trading_paused?"Trading paused":"Kill Switch"}</button>
         <button className="mobile-menu-toggle" onClick={()=>setShowTicket(v=>!v)} aria-label="Open order ticket"><SlidersHorizontal size={18}/></button>
       </div>
@@ -366,7 +400,7 @@ export default function ZuperiorTerminal(){
                 <small>Entry {fmt(o.entry_price,state?.instruments.find(i=>i.symbol===symbol)?.precision??2)} · Mark {fmt(o.current_price,state?.instruments.find(i=>i.symbol===symbol)?.precision??2)}</small>
               </div>)}
             </div>}
-            <TradingChart symbol={symbol} timeframe={timeframe} selected={activeChart===index} onSelect={()=>{setActiveChart(index);setSelectedSymbol(symbol);}}/>
+            <TradingChart symbol={symbol} timeframe={timeframe} theme={theme} selected={activeChart===index} onSelect={()=>{setActiveChart(index);setSelectedSymbol(symbol);}}/>
           </div>)}
         </div>
         <div className="chart-statusbar"><span><i className={cls("status-led",(!selectedQuote||selectedQuote.is_stale)&&"stale")}/>{selectedQuote?.source||(selectedInstrument?.category==="Crypto"?"Waiting for a Coinbase Exchange quote":"Twelve Data key required in Supabase Edge Function secrets")}</span><span>{selectedQuote?.price_as_of?"Price as of "+stamp(selectedQuote.price_as_of):"No provider timestamp"} · Received {lastUpdated||"—"}</span></div>

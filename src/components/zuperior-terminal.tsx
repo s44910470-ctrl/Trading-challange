@@ -95,7 +95,7 @@ export default function ZuperiorTerminal(){
   const [menuOpen,setMenuOpen]=useState(false);
   const [expandedWatchlist,setExpandedWatchlist]=useState(true);
   const [lastUpdated,setLastUpdated]=useState("");
-  const timer=useRef<ReturnType<typeof setInterval>|null>(null);
+  const timer=useRef<number|null>(null);
   const refreshRef=useRef<((currentToken:string,symbols?:string[])=>Promise<void>)|null>(null);
   const initiated=useRef(false);
 
@@ -159,7 +159,7 @@ export default function ZuperiorTerminal(){
     if(!token)return;
     void refreshRef.current?.(token);
     timer.current=window.setInterval(()=>void refreshRef.current?.(token),15000);
-    return()=>{if(timer.current)clearInterval(timer.current);};
+    return()=>{if(timer.current!==null)window.clearInterval(timer.current);};
   },[token]);
 
   useEffect(()=>{

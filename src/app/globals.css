@@ -1453,3 +1453,40 @@ html:has(.marketing-site),body:has(.marketing-site){height:auto;min-height:100%;
   .summary-total b{font-size:9px}
   .close-all-button{height:24px;padding:0 6px;font-size:7px}
 }
+
+
+/* Live floating P&L visibility and mobile account summary */
+.terminal-pnl-strip{
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(120px,.8fr);
+}
+.terminal-pnl-metric{min-width:0;display:grid;gap:2px;align-content:center}
+.terminal-pnl-metric>small{color:#718197;font-size:7px;font-weight:800;letter-spacing:.12em;white-space:nowrap}
+.terminal-pnl-metric>b{font-size:13px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.terminal-pnl-metric>b.positive{color:#27c99a}
+.terminal-pnl-metric>b.negative{color:#f07179}
+.terminal-pnl-live{padding-left:18px;border-left:1px solid #263347}
+.terminal-pnl-equity{display:grid;gap:2px;justify-items:end;padding-left:18px;border-left:1px solid #263347}
+.summary-live b{font-size:10px}
+@media(max-width:900px){
+  .terminal-pnl-strip{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,.9fr);gap:8px;padding:0 11px}
+  .terminal-pnl-metric>small{font-size:6px;letter-spacing:.07em}
+  .terminal-pnl-metric>b{font-size:11px}
+  .terminal-pnl-live{padding-left:10px}
+  .terminal-pnl-equity{padding-left:10px}
+  .account-summary-bar{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.15fr) auto}
+  .summary-equity,.summary-free,.summary-credit,.summary-margin,.summary-level{display:none}
+  .summary-live{display:grid;min-width:0}
+  .summary-balance,.summary-live,.summary-total{min-width:0}
+}
+@media(max-width:520px){
+  .terminal-pnl-strip{height:43px;min-height:43px;padding:0 8px;gap:6px}
+  .terminal-pnl-metric>small{font-size:5.5px}
+  .terminal-pnl-metric>b{font-size:10px}
+  .terminal-pnl-live,.terminal-pnl-equity{padding-left:7px}
+  .account-summary-bar{height:41px;min-height:41px;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.2fr) auto;padding:0 3px}
+  .summary-balance,.summary-live,.summary-total{padding:0 4px}
+  .summary-cell small{font-size:5.5px}
+  .summary-cell b{font-size:8px}
+  .summary-live b,.summary-total b{font-size:8px}
+  .close-all-button{margin-left:3px;padding:0 5px;font-size:6.5px}
+}

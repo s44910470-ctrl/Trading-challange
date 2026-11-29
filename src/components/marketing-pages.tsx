@@ -4,13 +4,13 @@ import type { ReactNode } from "react";
 import { MarketExplorer, MarketPulseRail } from "@/components/zuperior-portal";
 
 const nav=[
-  {label:"Trading",href:"/terminal/"},
-  {label:"Dashboard",href:"/dashboard/"},
-  {label:"Markets",href:"/markets/"},
-  {label:"Platforms",href:"/platforms/"},
-  {label:"Tools",href:"/tools/"},
-  {label:"Academy",href:"/academy/"},
-  {label:"Partners",href:"/partners/"},
+  {label:"Trading",href:"/terminal/",icon:LineChart},
+  {label:"Dashboard",href:"/dashboard/",icon:Wallet},
+  {label:"Markets",href:"/markets/",icon:Globe2},
+  {label:"Platforms",href:"/platforms/",icon:LayoutGrid},
+  {label:"Tools",href:"/tools/",icon:SlidersHorizontal},
+  {label:"Academy",href:"/academy/",icon:BookOpen},
+  {label:"Partners",href:"/partners/",icon:Sparkles},
 ];
 export function MarketingShell({children,active}:{children:ReactNode;active?:string}){
   return <div className="marketing-site">
@@ -20,7 +20,7 @@ export function MarketingShell({children,active}:{children:ReactNode;active?:str
         <span><b>ZUPERIOR</b><small>THINK SUPERIOR. TRADE ZUPERIOR.</small></span>
       </Link>
       <nav className="marketing-nav">
-        {nav.map(n=><Link key={n.href} href={n.href} className={active===n.label?"active":""}>{n.label}</Link>)}
+        {nav.map(n=>{const Icon=n.icon;return <Link key={n.href} href={n.href} className={active===n.label?"active":""}><Icon size={12} strokeWidth={1.9}/><span>{n.label}</span></Link>;})}
       </nav>
       <div className="marketing-header-actions">
         <Link href="/account/" className="header-secondary">Paper Account</Link><Link href="/contact/" className="header-secondary">Contact</Link>
@@ -29,7 +29,7 @@ export function MarketingShell({children,active}:{children:ReactNode;active?:str
       <details className="marketing-mobile-menu">
         <summary aria-label="Open menu"><Menu size={21}/></summary>
         <div className="marketing-mobile-menu-list">
-          {nav.map(n=><Link key={n.href} href={n.href}>{n.label}</Link>)}
+          {nav.map(n=>{const Icon=n.icon;return <Link key={n.href} href={n.href}><Icon size={15}/>{n.label}</Link>;})}
           <Link href="/account/">Paper Account</Link>
           <Link href="/contact/">Contact</Link>
           <Link href="/terminal/">Open Terminal</Link>

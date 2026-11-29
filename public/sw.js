@@ -1,4 +1,4 @@
-const CACHE = "zuperior-arena-v1";
+const CACHE = "zuperior-terminal-v1";
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(["./", "./manifest.json", "./icon.svg"])).catch(() => {}));
   self.skipWaiting();

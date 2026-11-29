@@ -42,7 +42,7 @@ export function MarketingShell({children,active}:{children:ReactNode;active?:str
         <div className="footer-brand">
           <Link href="/" className="marketing-logo"><span className="marketing-logo-mark"><Zap size={19} fill="currentColor"/></span><span><b>ZUPERIOR</b><small>THINK SUPERIOR. TRADE ZUPERIOR.</small></span></Link>
           <p>Explore global markets, practise with a paper balance and build confidence with a modern trading workspace.</p>
-          <span className="footer-demo-note">Zuperior Trading Workspace · Paper execution only</span>
+          <span className="footer-paper-note">Zuperior Trading Workspace · Paper execution only</span>
         </div>
         <div className="footer-col"><b>Explore</b><Link href="/dashboard/">Dashboard</Link><Link href="/markets/">Markets</Link><Link href="/platforms/">Platforms</Link><Link href="/academy/">Learning Hub</Link><Link href="/why-zuperior/">Why Zuperior</Link></div>
         <div className="footer-col"><b>Tools</b><Link href="/tools/">Trading Calculators</Link><Link href="/tools/economic-calendar/">Economic Calendar</Link><Link href="/terminal/">Web Terminal</Link></div>

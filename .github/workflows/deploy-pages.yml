@@ -1,4 +1,4 @@
-name: Deploy Zuperior Demo Trading Terminal
+name: Deploy Zuperior Trading Workspace
 on:
   push:
     branches: [main]
@@ -26,7 +26,7 @@ jobs:
           GITHUB_REPOSITORY: ${{ github.repository }}
           NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
-      - name: Smoke test Supabase demo terminal
+      - name: Smoke test Supabase paper workspace
         run: node scripts/smoke-demo.mjs
         env:
           NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}

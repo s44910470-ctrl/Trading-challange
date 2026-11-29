@@ -216,7 +216,11 @@ async function fetchYahooQuote(db:any, symbol:string):Promise<Quote|null> {
       price_as_of:new Date(marketTime*1000).toISOString(),
       received_at:new Date().toISOString(),is_stale:false,
     };
-    const {error}=await db.from("demo_quote_cache").upsert(quote,{onConflict:"symbol"});
+    const {error}=await db.from("demo_quote_cache").upsert({
+      symbol:quote.symbol,mid:quote.mid,bid:quote.bid,ask:quote.ask,spread:quote.spread,
+      source:quote.source,currency:quote.currency,market_state:quote.market_state,
+      price_as_of:quote.price_as_of,received_at:quote.received_at,
+    },{onConflict:"symbol"});
     if(error) throw error;
     return quote;
   } catch(error) {

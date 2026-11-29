@@ -1,0 +1,3 @@
+import { MarketingShell } from "@/components/marketing-pages";
+import { EconomicCalendarWidget } from "@/components/trading-tools";
+export default function CalendarPage(){return <MarketingShell active="Economic Calendar"><section className="marketing-page-hero"><div className="marketing-container"><span className="marketing-eyebrow"><i/> GLOBAL EVENTS</span><h1>Live economic<br/><em>calendar.</em></h1><p>Follow scheduled announcements, central-bank decisions and macroeconomic releases from a third-party calendar provider.</p></div></section><section className="section-pad"><div className="marketing-container"><EconomicCalendarWidget/></div></section></MarketingShell>;}

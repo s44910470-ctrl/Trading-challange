@@ -74,6 +74,39 @@ function TradeTable({trades,quote,onClose,onCancel,onModify,busy}:{trades:PaperT
   return <div className="trade-list">{trades.map(t=><TradeRow key={t.id} trade={t} quote={quote} onClose={onClose} onCancel={onCancel} onModify={onModify} busy={busy}/>)}</div>;
 }
 
+
+function ChartPositionOverlay({trades,quote,onClose,busy}:{trades:PaperTrade[];quote:Quote|null;onClose:(id:string)=>void;busy:boolean}) {
+  const positions=trades.filter(t=>t.status==="open");
+  if(!positions.length)return null;
+  const pnlFor=(t:PaperTrade)=>{
+    if(!quote||t.entry_price==null)return null;
+    const exit=t.side==="BUY"?quote.bid:quote.ask;
+    return (exit-t.entry_price)*100*Number(t.lots)*(t.side==="BUY"?1:-1);
+  };
+  const total=positions.reduce((sum,t)=>sum+(pnlFor(t)??0),0);
+  return <div className="chart-position-overlay" aria-live="polite">
+    <div className="chart-position-head">
+      <span><i/> OPEN POSITIONS · {positions.length}</span>
+      <b className={total>=0?"positive":"negative"}>{cash(total)}</b>
+    </div>
+    <div className="chart-position-list">
+      {positions.slice(0,3).map(t=>{
+        const pnl=pnlFor(t);
+        return <div className="chart-position-item" key={t.id}>
+          <div className={cls("chart-position-side",t.side==="BUY"?"buy":"sell")}>{t.side}</div>
+          <div className="chart-position-info">
+            <b>{fmt(t.lots,2)} lots</b>
+            <small>Entry {fmt(t.entry_price)} · {t.stop_loss? "SL "+fmt(t.stop_loss):"No SL"}</small>
+          </div>
+          <b className={cls("chart-position-pnl",pnl==null?"":pnl>=0?"positive":"negative")}>{pnl==null?"—":cash(pnl)}</b>
+          <button type="button" aria-label={"Close "+t.side+" position"} onClick={()=>onClose(t.id)} disabled={busy}>×</button>
+        </div>;
+      })}
+      {positions.length>3&&<div className="chart-position-more">+{positions.length-3} more positions · see Positions tab</div>}
+    </div>
+  </div>;
+}
+
 export default function Home(){
   const [code,setCode]=useState(""),[inputCode,setInputCode]=useState(""),[state,setState]=useState<ArenaState|null>(null);
   const [candles,setCandles]=useState<Candle[]>([]),[chartSource,setChartSource]=useState(""),[chartMode,setChartMode]=useState<"tradingview"|"arena">("tradingview");
@@ -165,12 +198,14 @@ export default function Home(){
           {state.quote?.is_stale&&<div className="alert warning"><Clock3 size={15}/> Gold price is delayed. New orders are disabled until a fresh quote is available.</div>}
           <div className={cls("terminal-chart-card",chartFullscreen&&"chart-fullscreen")}>
             <div className="chart-toolbar"><div className="chart-tabs"><button className={chartMode==="tradingview"?"active":""} onClick={()=>setChartMode("tradingview")}>TradingView</button><button className={chartMode==="arena"?"active":""} onClick={()=>setChartMode("arena")}>Arena chart</button></div><div className="chart-controls"><div className="timeframes">{["1m","5m","15m","1h","4h"].map(tf=><button key={tf} onClick={()=>setTimeframe(tf)} className={timeframe===tf?"active":""}>{tf.toUpperCase()}</button>)}</div><button className="chart-icon-btn" onClick={()=>void toggleFullscreen()} title="Fullscreen chart"><Maximize2 size={16}/></button><button className="chart-icon-btn" onClick={()=>void loadChart()} title="Refresh chart"><RefreshCw size={15}/></button>{chartFullscreen&&<button className="chart-icon-btn close-fullscreen" onClick={()=>{void toggleFullscreen();setChartFullscreen(false);}}><X size={17}/></button>}</div></div>
-            <div className="chart-canvas">{chartMode==="tradingview"?<iframe className="tv-frame" title="TradingView OANDA XAUUSD chart" src={"https://www.tradingview.com/widgetembed/?symbol=OANDA%3AXAUUSD&interval="+({"1m":"1","5m":"5","15m":"15","1h":"60","4h":"240"} as Record<string,string>)[timeframe]+"&hidesidetoolbar=1&symboledit=0&saveimage=0&toolbarbg=11151d&studies=[]&theme="+(theme==="dark"?"dark":"light")+"&style=1&timezone=Asia%2FKolkata&withdateranges=1&hideideas=1&locale=en"} loading="lazy" allowFullScreen/>:<CandleChart candles={candles} quote={state.quote}/>}</div>
+            <div className="chart-canvas">{chartMode==="tradingview"?<iframe className="tv-frame" title="TradingView OANDA XAUUSD chart" src={"https://www.tradingview.com/widgetembed/?symbol=OANDA%3AXAUUSD&interval="+({"1m":"1","5m":"5","15m":"15","1h":"60","4h":"240"} as Record<string,string>)[timeframe]+"&hidesidetoolbar=1&symboledit=0&saveimage=0&toolbarbg=11151d&studies=[]&theme="+(theme==="dark"?"dark":"light")+"&style=1&timezone=Asia%2FKolkata&withdateranges=1&hideideas=1&locale=en"} loading="lazy" allowFullScreen/>:<CandleChart candles={candles} quote={state.quote}/>}
+              <ChartPositionOverlay trades={active} quote={state.quote} onClose={id=>void doAction({action:"close_trade",trade_id:id},"Position closed.")} busy={busy}/>
+            </div>
             <div className="chart-footer"><span>{chartMode==="tradingview"?"TRADINGVIEW · OANDA:XAUUSD":"ARENA REFERENCE CANDLES"}</span><span>{chartMode==="tradingview"?"Chart display is independent of simulator execution price":chartSource||"Loading candles"}</span></div>
           </div>
           {!chartFullscreen&&<div className="quick-trade-panel"><div className="quick-trade-top"><div><b>Quick trade</b><span>{orderType==="MARKET"?"Market execution":"Pending "+orderType.toLowerCase()+" order"} · Virtual funds only</span></div><div className="quick-trade-controls"><div className="quick-volume"><small>VOLUME</small><div className="volume-control"><button type="button" aria-label="Decrease lot size" onClick={()=>setLots(v=>String(Math.max(.01,Number(v)-.01).toFixed(2)))}>−</button><input aria-label="Volume in lots" type="number" inputMode="decimal" min=".01" max="5" step=".01" value={lots} onChange={e=>setLots(e.target.value)}/><button type="button" aria-label="Increase lot size" onClick={()=>setLots(v=>String(Math.min(5,Number(v)+.01).toFixed(2)))}>+</button></div></div><button className={cls("options-toggle",optionsOpen&&"active")} onClick={()=>setOptionsOpen(v=>!v)}><SlidersHorizontal size={15}/> Settings <ChevronDown size={13}/></button></div></div>
             {optionsOpen&&<div className="order-options-grid"><label>ORDER TYPE<select value={orderType} onChange={e=>setOrderType(e.target.value as any)}><option value="MARKET">Market</option><option value="LIMIT">Limit</option><option value="STOP">Stop</option></select></label>{orderType!=="MARKET"&&<label>TRIGGER PRICE<input type="number" inputMode="decimal" step=".01" value={trigger} onChange={e=>setTrigger(e.target.value)} placeholder="Order price"/></label>}<label>STOP LOSS <small>{risk?.profile.require_stop_loss?"REQUIRED":"OPTIONAL"}</small><input type="number" inputMode="decimal" step=".01" value={sl} onChange={e=>setSl(e.target.value)} placeholder="Set protective stop"/></label><label>TAKE PROFIT <small>OPTIONAL</small><input type="number" inputMode="decimal" step=".01" value={tp} onChange={e=>setTp(e.target.value)} placeholder="—"/></label><div className="order-spec"><span>Margin est.</span><b>{state.quote?cash(state.quote.mid*100*Number(lots||0)/state.competition.leverage):"—"}</b><span>Contract</span><b>100 oz / lot</b><span>Leverage</span><b>1:{state.competition.leverage}</b></div></div>}
-            <div className="pretrade-risk-panel">
+            {optionsOpen&&<div className="pretrade-risk-panel">
               <div className="pretrade-risk-heading"><Shield size={15}/><b>PRE-TRADE RISK CHECK</b><span>{risk?.can_trade?"RISK CONTROLS ACTIVE":"ORDERS LOCKED"}</span></div>
               <div className="pretrade-risk-grid">
                 <div><small>SELL RISK</small><b>{riskPreview("SELL").plannedRisk==null?"Set valid SL":cash(riskPreview("SELL").plannedRisk)}</b></div>
@@ -179,7 +214,7 @@ export default function Home(){
                 <div><small>PROJECTED MARGIN</small><b>{Number.isFinite(riskPreview("BUY").projectedMarginPct)?fmt(riskPreview("BUY").projectedMarginPct,1)+"%":"—"}</b></div>
               </div>
               {risk?.blocked_reasons?.length?<div className="pretrade-risk-warning">{risk.blocked_reasons.join(" · ")}</div>:(!riskPreview("BUY").validStop||!riskPreview("SELL").validStop)&&risk?.profile.require_stop_loss?<div className="pretrade-risk-warning">Set a valid protective Stop Loss. Planned loss must stay within {fmt(risk.profile.max_risk_per_trade_pct,1)}% of equity.</div>:<div className="pretrade-risk-ok">Server-side risk rules will be checked again when the order is submitted.</div>}
-            </div>
+            </div>}
             <div className="buy-sell-row"><button className="trade-action sell-action" disabled={!canPlace("SELL")} onClick={()=>placeOrder("SELL")}><span>SELL</span><b>{state.quote?fmt(state.quote.bid):"—"}</b><small>{orderType==="MARKET"?"SELL XAUUSD":"PLACE SELL "+orderType}</small></button><button className="trade-action buy-action" disabled={!canPlace("BUY")} onClick={()=>placeOrder("BUY")}><span>BUY</span><b>{state.quote?fmt(state.quote.ask):"—"}</b><small>{orderType==="MARKET"?"BUY XAUUSD":"PLACE BUY "+orderType}</small></button></div>
             {!running&&<div className="trading-state-note">{state.competition.status==="draft"?"Trading unlocks when the administrator starts the 48-hour challenge.":state.competition.is_paused?"Trading is paused by the administrator.":"This competition round has finished."}</div>}<div className="trade-disclaimer">Paper trading only · No broker connected · Prices may be delayed</div>
           </div>}

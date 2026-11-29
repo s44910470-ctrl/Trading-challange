@@ -7,7 +7,7 @@ The repository now hosts a Zuperior-style public website and a separate paper-tr
 - Public home and product pages: GitHub Pages.
 - Paper account dashboard, terminal, market explorer and trade journal: GitHub Pages frontend.
 - Paper accounts, sessions, orders, alerts, quotes and preferences: Supabase.
-- Quotes: Twelve Data REST quote API through the Supabase Edge Function. The provider key is server-side.
+- Quotes: public Coinbase Exchange REST ticker snapshots for supported crypto pairs (no API key), plus Twelve Data REST snapshots for FX, metals, indices and equities when its server-side provider key is configured.
 - Charts, technical snapshot, news and economic calendar: embedded TradingView widgets.
 
 All account balances and orders in this deployment are virtual.
@@ -31,7 +31,7 @@ Function name: `zuperior-terminal`
 
 Source: `supabase/functions/zuperior-terminal/index.ts`
 
-The function uses server-side `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` and `TWELVE_DATA_API_KEY`. The service-role key and provider API key must remain inside Supabase Edge Function secrets.
+The function uses server-side `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` and optionally `TWELVE_DATA_API_KEY`. The service-role key and Twelve Data API key must remain inside Supabase Edge Function secrets. Supported crypto pairs can use Coinbase Exchange public market-data endpoints without a key.
 
 Browser requests include:
 - `apikey`: the public Supabase publishable key.
@@ -58,7 +58,7 @@ The account schema is recorded in `supabase/migrations/20261129145938_create_zup
 
 ## Market data
 
-The Edge Function requests quotes from Twelve Data using the symbol mappings in `INSTRUMENTS` and the `TWELVE_DATA_API_KEY` Supabase Edge Function secret.
+For FX, metals, indices and equities, the Edge Function requests quotes from Twelve Data using `TWELVE_DATA_API_KEY`. For supported crypto spot symbols, it falls back to Coinbase Exchange `GET /products/{product_id}/ticker`, which supplies last price, best bid/ask, 24-hour volume and trade timestamp.
 
 - REST snapshot cache freshness: 45 seconds.
 - Provider values carry a provider name, data-quality status, market state, price timestamp and receive timestamp.
@@ -67,7 +67,7 @@ The Edge Function requests quotes from Twelve Data using the symbol mappings in 
 - The previous Yahoo Finance fallback and synthetic percentage-based spread calculation have been removed.
 - If the provider fails, a cached value may be shown as stale, but it cannot be used for new orders, automatic fills or position P/L calculations.
 
-**Provider key required:** Add `TWELVE_DATA_API_KEY` under Supabase → Edge Functions → Secrets. Use a plan and display licence that permits your intended public website use. This variable is not configured in GitHub Pages and must never be exposed to the browser.
+**Provider key required for non-crypto markets:** Add `TWELVE_DATA_API_KEY` under Supabase → Edge Functions → Secrets. Use a plan and display licence that permits your intended website use. This variable is not configured in GitHub Pages and must never be exposed to the browser. Coinbase public quote access is subject to Coinbase's market-data terms and product availability.
 
 **Current status:** The Edge Function supports REST snapshots. A WebSocket relay source exists at `supabase/functions/market-stream/index.ts`, but it is not yet deployed or connected to the frontend. There is no broker execution connection. Paper orders remain simulated and can only be submitted when a fresh provider bid/ask pair is present.
 

@@ -357,7 +357,7 @@ export default function ZuperiorTerminal(){
             return <div key={i.symbol} className={cls("watchlist-row",selectedSymbol===i.symbol&&"selected")}>
               <button className="watchlist-select" onClick={()=>chooseInstrument(i.symbol)}>
                 <span className={cls("asset-icon",i.category.toLowerCase())}>{i.symbol.slice(0,2)}</span>
-                <span className="asset-name"><b>{i.symbol}</b><small>{i.name}</small></span>
+                <span className="asset-name"><b>{i.symbol}</b><small>{i.name}</small>{q?.change_percent!=null&&<em className={q.change_percent>=0?"positive":"negative"}>{q.change_percent>=0?"+":""}{fmt(q.change_percent,2)}%</em>}</span>
               </button>
               <span className="watch-price">{q?fmt(q.bid,i.precision):"—"}</span>
               <span className="watch-price">{q?fmt(q.ask,i.precision):"—"}</span>

@@ -42,6 +42,7 @@ const tvSymbol=(symbol:string,category?:string)=>{
 };
 const cls=(...v:(string|false|null|undefined)[])=>v.filter(Boolean).join(" ");
 const money=(v:number|undefined|null,currency="USD")=>v==null||!Number.isFinite(v)?"—":new Intl.NumberFormat("en-US",{style:"currency",currency,minimumFractionDigits:2,maximumFractionDigits:2}).format(v);
+const moneyPnl=(v:number|undefined|null,currency="USD")=>{if(v==null||!Number.isFinite(v))return "—";const a=Math.abs(v),minimumFractionDigits=a<0.01?6:2,maximumFractionDigits=a<0.01?6:a<1?4:2;return new Intl.NumberFormat("en-US",{style:"currency",currency,minimumFractionDigits,maximumFractionDigits}).format(v);};
 const fmt=(v:number|undefined|null,d=2)=>v==null||!Number.isFinite(v)?"—":Number(v).toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});
 const stamp=(s:string|null|undefined)=>s?new Date(s).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit",second:"2-digit"}):"—";
 
@@ -119,6 +120,7 @@ export default function ZuperiorTerminal(){
   const openOrders=(state?.orders||[]).filter(o=>o.status==="open");
   const pendingOrders=(state?.orders||[]).filter(o=>o.status==="pending");
   const totalPnl=state?.account.total_pnl||0;
+  const floatingPnl=state?.account.floating_pnl||0;
   const canTrade=Boolean(state?.account&&!state.account.trading_paused&&selectedQuote&&!selectedQuote.is_stale&&selectedQuote.execution_available&&selectedQuote.market_state==="OPEN");
   const suggestedLots=useMemo(()=>{
     const equity=state?.account.equity||0;
@@ -299,10 +301,9 @@ export default function ZuperiorTerminal(){
     </header>
 
     <section className="terminal-pnl-strip" aria-label="Account profit and loss">
-      <div className="terminal-pnl-title"><span>ACCOUNT PERFORMANCE</span><b>TOTAL P&amp;L</b></div>
-      <strong className={totalPnl>=0?"positive":"negative"}>{totalPnl>=0?"+":""}{money(totalPnl)}</strong>
-      <span className="terminal-pnl-caption">REALIZED + FLOATING</span>
-      <div className="terminal-pnl-equity"><small>EQUITY</small><b>{money(state?.account.equity)}</b></div>
+      <div className="terminal-pnl-metric"><small>TOTAL P&amp;L</small><b className={totalPnl>=0?"positive":"negative"}>{totalPnl>=0?"+":""}{moneyPnl(totalPnl)}</b></div>
+      <div className="terminal-pnl-metric terminal-pnl-live"><small>LIVE / FLOATING P&amp;L</small><b className={floatingPnl>=0?"positive":"negative"}>{floatingPnl>=0?"+":""}{moneyPnl(floatingPnl)}</b></div>
+      <div className="terminal-pnl-metric terminal-pnl-equity"><small>EQUITY</small><b>{money(state?.account.equity)}</b></div>
     </section>
 
     {(error||notice)&&<div className={cls("zt-toast",error?"error":"success")}>{error||notice}<button onClick={()=>{setError("");setNotice("");}}><X size={14}/></button></div>}
@@ -360,7 +361,7 @@ export default function ZuperiorTerminal(){
             {openOrders.filter(o=>o.symbol===symbol).length>0&&<div className="chart-position-overlay">
               {openOrders.filter(o=>o.symbol===symbol).map(o=><div className={cls("chart-position-chip",o.side==="BUY"?"buy":"sell")} key={o.id}>
                 <span>{o.side} {fmt(o.lots,2)} LOT</span>
-                <b>{o.floating_pnl==null?"P/L —":(o.floating_pnl>=0?"+":"")+money(o.floating_pnl)}</b>
+                <b>{o.floating_pnl==null?"P/L —":(o.floating_pnl>=0?"+":"")+moneyPnl(o.floating_pnl)}</b>
                 <small>Entry {fmt(o.entry_price,state?.instruments.find(i=>i.symbol===symbol)?.precision??2)} · Mark {fmt(o.current_price,state?.instruments.find(i=>i.symbol===symbol)?.precision??2)}</small>
               </div>)}
             </div>}
@@ -439,7 +440,7 @@ export default function ZuperiorTerminal(){
                 <td>{fmt(panelTab==="closed"?o.exit_price:o.current_price,4)}</td>
                 <td>{fmt(o.stop_loss,4)}</td>
                 <td>{fmt(o.take_profit,4)}</td>
-                <td className={cls("pnl-cell",pnl==null?"":pnl>=0?"positive":"negative")}>{pnl==null?"—":money(pnl)}</td>
+                <td className={cls("pnl-cell",pnl==null?"":pnl>=0?"positive":"negative")}>{pnl==null?"—":moneyPnl(pnl)}</td>
                 <td>{o.status==="open"?<button className="close-order" onClick={()=>closeOrder(o.id)}>Close</button>:o.status==="pending"?<button className="cancel-order" onClick={()=>cancelOrder(o.id)}>Cancel</button>:<span className="muted-cell">Closed</span>}</td>
               </tr>;
             })}
@@ -456,7 +457,8 @@ export default function ZuperiorTerminal(){
       <div className="summary-cell summary-credit"><small>Credit</small><b>{money(state?.account.credit)}</b></div>
       <div className="summary-cell summary-margin"><small>Margin</small><b>{money(state?.account.margin)}</b></div>
       <div className="summary-cell summary-level"><small>Margin Level</small><b>{fmt(state?.account.margin_level,2)}%</b></div>
-      <div className="summary-cell summary-total"><small>Total P/L, USD</small><b className={totalPnl>=0?"positive":"negative"}>{totalPnl>=0?"+":""}{money(totalPnl)}</b></div>
+      <div className="summary-cell summary-live"><small>Live P/L</small><b className={floatingPnl>=0?"positive":"negative"}>{floatingPnl>=0?"+":""}{moneyPnl(floatingPnl)}</b></div>
+      <div className="summary-cell summary-total"><small>Total P/L, USD</small><b className={totalPnl>=0?"positive":"negative"}>{totalPnl>=0?"+":""}{moneyPnl(totalPnl)}</b></div>
       <button className="close-all-button" disabled={!openOrders.length} onClick={closeAll}>Close all</button>
     </footer>
 

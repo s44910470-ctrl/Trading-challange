@@ -705,3 +705,8 @@ html:has(.marketing-site),body:has(.marketing-site){height:auto;min-height:100%;
 .zt-brand{text-decoration:none;color:inherit}
 @media(max-width:800px){.partner-tier-grid{grid-template-columns:repeat(2,1fr)}.partner-step-list>div{grid-template-columns:32px 1fr}.partner-step-list p{grid-column:2}}
 @media(max-width:520px){.partner-tier-grid{grid-template-columns:1fr}.partner-tier-card{min-height:unset}}
+
+.footer-legal-links{display:flex;align-items:center;gap:13px;flex-wrap:wrap}
+.footer-legal-links a{display:inline-flex;align-items:center;gap:4px;color:#a99bdb;text-decoration:none;font-size:7px}
+.footer-legal-links a:hover{color:#fff}
+@media(max-width:800px){.footer-legal-links{gap:15px}}

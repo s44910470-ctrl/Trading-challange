@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
-  Activity, ArrowDownRight, ArrowRight, ArrowUpRight, Bell, BookOpen,
+  Activity, ArrowDownRight, ArrowRight, ArrowUpRight, Bell, BookOpen, Building2, ChartCandlestick, Coins, Globe2, LayoutGrid,
   Check, ChevronDown, ChevronRight, CircleHelp, Clock, Download,
   ExternalLink, Filter, Gauge, LineChart, Pause, Play, Plus, RefreshCw,
   Search, Shield, ShieldAlert, SlidersHorizontal, Sparkles, Star,
@@ -27,6 +27,15 @@ const cn=(...v:(string|false|null|undefined)[])=>v.filter(Boolean).join(" ");
 const number=(v:number|null|undefined,d=2)=>v==null||!Number.isFinite(v)?"—":Number(v).toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});
 const usd=(v:number|null|undefined)=>v==null||!Number.isFinite(v)?"—":new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",minimumFractionDigits:2,maximumFractionDigits:2}).format(v);
 const pct=(v:number|null|undefined)=>v==null||!Number.isFinite(v)?"—":(v>=0?"+":"")+v.toFixed(2)+"%";
+function MarketCategoryIcon({category,size=14}:{category:string;size?:number}){
+  const props={size,strokeWidth:1.8};
+  if(category==="Forex")return <Globe2 {...props}/>;
+  if(category==="Stocks")return <Building2 {...props}/>;
+  if(category==="Commodities")return <Coins {...props}/>;
+  if(category==="Indices")return <ChartCandlestick {...props}/>;
+  if(category==="Crypto")return <Sparkles {...props}/>;
+  return <LayoutGrid {...props}/>;
+}
 
 function getSessionToken(){
   let token=window.localStorage.getItem("zuperior-session")||"";
@@ -157,7 +166,7 @@ export function MarketExplorer({compact=false}:{compact?:boolean}){
       <button className={cn("watch-only-toggle",watchOnly&&"active")} onClick={()=>setWatchOnly(v=>!v)}><Star size={13} fill={watchOnly?"currentColor":"none"}/> Watchlist only</button>
       <select value={sort} onChange={e=>setSort(e.target.value as any)} aria-label="Sort markets"><option value="featured">Featured</option><option value="symbol">A–Z</option><option value="price">Price: high to low</option></select>
     </div>
-    <div className="market-filter-tabs">{categories.map(c=><button key={c} onClick={()=>setCategory(c)} className={category===c?"active":""}>{c}</button>)}</div>
+    <div className="market-filter-tabs">{categories.map(c=><button key={c} onClick={()=>setCategory(c)} className={category===c?"active":""}><MarketCategoryIcon category={c}/>{c}</button>)}</div>
     {error&&<div className="portal-inline-error">{error}</div>}
     <div className="market-explorer-table-wrap">
       <table className="market-explorer-table">
@@ -165,7 +174,7 @@ export function MarketExplorer({compact=false}:{compact?:boolean}){
         <tbody>{shownResults.map(i=>{
           const q=quotes.get(i.symbol),isFav=favorites.includes(i.symbol);
           return <tr key={i.symbol}>
-            <td><div className="market-instrument-name"><span>{i.symbol.slice(0,2)}</span><div><b>{i.symbol}</b><small>{i.name}</small></div></div></td>
+            <td><div className="market-instrument-name"><span className={cn("market-asset-icon","asset-"+i.category.toLowerCase())}><MarketCategoryIcon category={i.category} size={15}/></span><div><b>{i.symbol}</b><small>{i.name}</small></div></div></td>
             <td><span className="market-class-tag">{i.category}</span></td>
             <td className="numeric">{q?number(q.mid,i.precision):"—"}</td>
             <td className={cn("numeric",q?.change_percent==null?"":q.change_percent>=0?"profit":"loss")}>{q?.change_percent==null?"—":pct(q.change_percent)}</td>

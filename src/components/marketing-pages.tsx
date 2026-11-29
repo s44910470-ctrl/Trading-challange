@@ -111,9 +111,10 @@ export function HomePage(){
                   <svg viewBox="0 0 540 180" preserveAspectRatio="none" aria-label="Illustrative portfolio chart">
                     <defs><linearGradient id="premium-chart-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#a78cf2" stopOpacity=".34"/><stop offset="1" stopColor="#a78cf2" stopOpacity="0"/></linearGradient></defs>
                     {[35,75,115,155].map(y=><line key={y} x1="0" x2="540" y1={y} y2={y} stroke="#98a2bf" strokeOpacity=".13" strokeDasharray="3 6"/>)}
-                    <path d="M0 142 C30 135 34 120 62 128 S101 141 124 106 S167 90 185 108 S221 119 242 91 S280 50 302 67 S341 95 362 73 S394 85 417 55 S454 37 476 43 S513 21 540 16 L540 180 L0 180Z" fill="url(#premium-chart-fill)"/>
-                    <path d="M0 142 C30 135 34 120 62 128 S101 141 124 106 S167 90 185 108 S221 119 242 91 S280 50 302 67 S341 95 362 73 S394 85 417 55 S454 37 476 43 S513 21 540 16" fill="none" stroke="#b59bf8" strokeWidth="3" strokeLinecap="round"/>
-                    <circle cx="540" cy="16" r="5" fill="#d6c8ff" stroke="#a78cf2" strokeWidth="3"/>
+                    <path className="hero-chart-area" d="M0 142 C30 135 34 120 62 128 S101 141 124 106 S167 90 185 108 S221 119 242 91 S280 50 302 67 S341 95 362 73 S394 85 417 55 S454 37 476 43 S513 21 540 16 L540 180 L0 180Z" fill="url(#premium-chart-fill)"/>
+                    <path className="hero-chart-line" pathLength="1" d="M0 142 C30 135 34 120 62 128 S101 141 124 106 S167 90 185 108 S221 119 242 91 S280 50 302 67 S341 95 362 73 S394 85 417 55 S454 37 476 43 S513 21 540 16" fill="none" stroke="#b59bf8" strokeWidth="3" strokeLinecap="round"/>
+                    <circle className="hero-chart-end-glow" cx="540" cy="16" r="12"/>
+                    <circle className="hero-chart-endpoint" cx="540" cy="16" r="5" fill="#d6c8ff" stroke="#a78cf2" strokeWidth="3"/>
                   </svg>
                   <div className="hero-chart-axis"><span>SESSION OPEN</span><span>MARKET CLOSE</span></div>
                 </div>

@@ -289,7 +289,7 @@ function pnlUsd(instrument:Instrument,side:string,lots:number,entry:number,exit:
 }
 async function closeOrder(db:any,accountId:string,order:any,quote:Quote,quoteMap:Map<string,Quote>,reason="manual") {
   const instrument=bySymbol.get(order.symbol);
-  if(!instrument||order.entry_price==null)return;
+  if(!instrument||order.entry_price==null||!quote.execution_available||quote.bid==null||quote.ask==null)return;
   const exit=order.side==="BUY"?quote.bid:quote.ask;
   const profit=pnlUsd(instrument,order.side,Number(order.lots),Number(order.entry_price),exit,quoteMap);
   if(profit==null) return;
@@ -359,7 +359,7 @@ async function loadState(db:any,account:any,symbols:string[]) {
   const margin=(activeNow||[]).reduce((sum:number,o:any)=>sum+Number(o.margin_used||0),0);
   const balance=Number(accountNow?.balance||0),equity=balance+floating+Number(accountNow?.credit||0);
   const accountSummary={
-    display_name:accountNow?.display_name||"Demo User",currency:accountNow?.currency||"USD",
+    display_name:accountNow?.display_name||"Paper Account",currency:accountNow?.currency||"USD",
     balance,credit:Number(accountNow?.credit||0),equity,free_margin:equity-margin,margin,
     margin_level:margin>0?equity/margin*100:0,total_pnl:equity-10000,floating_pnl:floating,
     trading_paused:Boolean(accountNow?.trading_paused),leverage:Number(accountNow?.leverage||2000),
@@ -367,7 +367,7 @@ async function loadState(db:any,account:any,symbols:string[]) {
   const enriched=(activeNow||[]).map((o:any)=>{
     const q=quoteMap.get(o.symbol),inst=bySymbol.get(o.symbol);
     const current=q&&q.execution_available?(o.side==="BUY"?q.bid:q.ask):null;
-    const profit=inst&&q&&!q.is_stale&&o.entry_price!=null?pnlUsd(inst,o.side,Number(o.lots),Number(o.entry_price),current,quoteMap):null;
+    const profit=inst&&q&&!q.is_stale&&q.execution_available&&current!=null&&o.entry_price!=null?pnlUsd(inst,o.side,Number(o.lots),Number(o.entry_price),current,quoteMap):null;
     return {...o,current_price:current,floating_pnl:profit};
   });
   return {
@@ -399,7 +399,7 @@ Deno.serve(async(req:Request)=>{
     if(action==="order") {
       if(account.trading_paused)return reply({error:"Kill Switch is active. Trading is paused."},423);
       const symbol=String(body.symbol||"").toUpperCase(),inst=bySymbol.get(symbol);
-      if(!inst)return reply({error:"Instrument is not available in the demo market catalogue."},400);
+      if(!inst)return reply({error:"Instrument is not available in the market catalogue."},400);
       const quote=await fetchMarketQuote(db,symbol);
       if(!quote||quote.is_stale)return reply({error:"A fresh Twelve Data quote is not available for "+symbol+". Configure TWELVE_DATA_API_KEY in Supabase Edge Function secrets."},503);
       if(!quote.execution_available||quote.bid==null||quote.ask==null)return reply({error:"Twelve Data returned a mark price but no executable bid/ask for "+symbol+". Connect a broker quote feed for order execution."},409);

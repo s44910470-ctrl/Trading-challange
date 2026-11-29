@@ -96,6 +96,7 @@ export default function ZuperiorTerminal(){
   const [expandedWatchlist,setExpandedWatchlist]=useState(true);
   const [lastUpdated,setLastUpdated]=useState("");
   const timer=useRef<ReturnType<typeof setInterval>|null>(null);
+  const refreshRef=useRef<((currentToken:string,symbols?:string[])=>Promise<void>)|null>(null);
   const initiated=useRef(false);
 
   const selectedInstrument=useMemo(()=>state?.instruments.find(i=>i.symbol===selectedSymbol)||null,[state?.instruments,selectedSymbol]);
@@ -152,12 +153,14 @@ export default function ZuperiorTerminal(){
     }
   },[]);
 
+  useEffect(()=>{refreshRef.current=refresh;},[refresh]);
+
   useEffect(()=>{
     if(!token)return;
-    void refresh(token);
-    timer.current=window.setInterval(()=>void refresh(token),12000);
+    void refreshRef.current?.(token);
+    timer.current=window.setInterval(()=>void refreshRef.current?.(token),15000);
     return()=>{if(timer.current)clearInterval(timer.current);};
-  },[token,refresh]);
+  },[token]);
 
   useEffect(()=>{
     if(!state)return;
@@ -365,8 +368,8 @@ export default function ZuperiorTerminal(){
         </div>}
         <div className="ticket-info-grid"><div><small>EST. MARGIN</small><b>{selectedQuote&&selectedInstrument?money(selectedQuote.mid*selectedInstrument.contractSize*Number(orderMode==="risk-calculator"?suggestedLots:lots||0)/selectedInstrument.leverage):"—"}</b></div><div><small>FREE MARGIN</small><b>{money(state?.account.free_margin)}</b></div></div>
         <div className="ticket-actions">
-          <button className="ticket-sell" disabled={!canTrade||!Number(lots)&&orderMode!=="risk-calculator"} onClick={()=>void placeOrder("SELL")}><span>Sell</span><b>{selectedQuote?fmt(selectedQuote.bid,selectedInstrument?.precision??2):"—"}</b></button>
-          <button className="ticket-buy" disabled={!canTrade||!Number(lots)&&orderMode!=="risk-calculator"} onClick={()=>void placeOrder("BUY")}><span>Buy</span><b>{selectedQuote?fmt(selectedQuote.ask,selectedInstrument?.precision??2):"—"}</b></button>
+          <button className="ticket-sell" disabled={!canTrade||(orderMode==="risk-calculator"?suggestedLots<0.01:(!Number.isFinite(Number(lots))||Number(lots)<0.01||Number(lots)>100))} onClick={()=>void placeOrder("SELL")}><span>Sell</span><b>{selectedQuote?fmt(selectedQuote.bid,selectedInstrument?.precision??2):"—"}</b></button>
+          <button className="ticket-buy" disabled={!canTrade||(orderMode==="risk-calculator"?suggestedLots<0.01:(!Number.isFinite(Number(lots))||Number(lots)<0.01||Number(lots)>100))} onClick={()=>void placeOrder("BUY")}><span>Buy</span><b>{selectedQuote?fmt(selectedQuote.ask,selectedInstrument?.precision??2):"—"}</b></button>
         </div>
         {orderMode==="one-click"&&<div className="one-click-warning"><Zap size={12}/> One-click is active. Price buttons submit orders immediately.</div>}
         {state?.account.trading_paused&&<div className="trading-paused-note"><Shield size={13}/> Kill Switch is active. New orders are paused.</div>}

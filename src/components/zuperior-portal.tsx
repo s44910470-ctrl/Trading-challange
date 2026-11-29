@@ -14,13 +14,13 @@ import { TradingCalculators } from "@/components/trading-tools";
 const SUPABASE_URL=(process.env.NEXT_PUBLIC_SUPABASE_URL||"").replace(/\/$/,"");
 const API_KEY=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY||process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY||"";
 const API_URL=SUPABASE_URL+"/functions/v1/zuperior-terminal";
-const DEFAULT_SYMBOLS=["EURUSD","GBPUSD","USDJPY","XAUUSD","XAGUSD","BTCUSD","ETHUSD","NAS100","US30","US500","NIFTY50","USDINR","SOLUSD","SENSEX"];
+const DEFAULT_SYMBOLS=["EURUSD","GBPUSD","USDJPY","XAUUSD","BTCUSD","ETHUSD","NAS100","NIFTY50"];
 
 type PInstrument={symbol:string;name:string;category:string;precision:number;leverage:number;contractSize:number;quoteCurrency:string;conversionSymbol?:string;conversionInverted?:boolean};
-type PQuote={symbol:string;mid:number;bid:number;ask:number;spread:number;source:string;currency:string;market_state:string;price_as_of:string;received_at:string;is_stale:boolean};
+type PQuote={symbol:string;mid:number;bid:number|null;ask:number|null;spread:number|null;source:string;provider:string;data_quality:"live"|"delayed"|"closed"|"stale";currency:string;market_state:string;execution_available:boolean;price_as_of:string;received_at:string;is_stale:boolean;change_percent:number|null;day_high:number|null;day_low:number|null;volume:number|null};
 type POrder={id:string;symbol:string;side:"BUY"|"SELL";order_type:"MARKET"|"LIMIT"|"STOP";status:"open"|"pending"|"closed"|"cancelled";lots:number;entry_price:number|null;trigger_price:number|null;exit_price:number|null;stop_loss:number|null;take_profit:number|null;realized_profit:number|null;floating_pnl:number|null;current_price:number|null;margin_used:number;created_at:string;opened_at:string|null;closed_at:string|null};
 type PAccount={display_name:string;currency:string;balance:number;credit:number;equity:number;free_margin:number;margin:number;margin_level:number;total_pnl:number;floating_pnl:number;trading_paused:boolean;leverage:number};
-type PState={account:PAccount;instruments:PInstrument[];quotes:PQuote[];orders:POrder[];closed:POrder[];alerts:any[];preferences:any;server_time:string};
+type PState={account:PAccount;instruments:PInstrument[];quotes:PQuote[];orders:POrder[];closed:POrder[];alerts:any[];preferences:any;market_data:{provider:string;configured:boolean;mode:string;streaming:boolean;quotes_with_execution:number;quotes_loaded:number};server_time:string};
 type MarketCategory="All"|"Forex"|"Stocks"|"Commodities"|"Indices"|"Crypto";
 
 const cn=(...v:(string|false|null|undefined)[])=>v.filter(Boolean).join(" ");
@@ -37,9 +37,9 @@ function getSessionToken(){
   return token;
 }
 async function portalApi<T=any>(token:string,action:string,payload:Record<string,unknown>={}):Promise<T>{
-  if(!SUPABASE_URL.startsWith("https://")||!API_KEY)throw new Error("Demo backend is not configured.");
+  if(!SUPABASE_URL.startsWith("https://")||!API_KEY)throw new Error("Trading workspace backend is not configured.");
   const response=await fetch(API_URL,{
-    method:"POST",headers:{"Content-Type":"application/json","apikey":API_KEY,"x-demo-token":token},
+    method:"POST",headers:{"Content-Type":"application/json","apikey":API_KEY,"x-zuperior-session":token},
     body:JSON.stringify({action,...payload}),cache:"no-store"
   });
   const data=await response.json().catch(()=>({error:"Invalid server response"}));
@@ -60,17 +60,17 @@ function useDemoState(symbols:string[]=DEFAULT_SYMBOLS){
     try{
       const next=await portalApi<PState>(token,"state",{symbols:symbolsKey.split(",")});
       setState(next);setError("");
-    }catch(e){setError(e instanceof Error?e.message:"Could not connect to demo service");}
+    }catch(e){setError(e instanceof Error?e.message:"Could not connect to the trading workspace");}
     finally{setLoading(false);setRefreshing(false);}
   },[token,symbolsKey]);
   useEffect(()=>{
     try{setToken(getSessionToken());}
-    catch{setError("Enable browser storage to create a demo session.");setLoading(false);}
+    catch{setError("Enable browser storage to create a trading session.");setLoading(false);}
   },[]);
   useEffect(()=>{
     if(!token)return;
     void refresh();
-    const id=window.setInterval(()=>void refresh(),20000);
+    const id=window.setInterval(()=>void refresh(),60000);
     return()=>window.clearInterval(id);
   },[token,refresh]);
   const run=useCallback(async(action:string,payload:Record<string,unknown>={})=>{
@@ -79,6 +79,7 @@ function useDemoState(symbols:string[]=DEFAULT_SYMBOLS){
     try{
       const result=await portalApi<any>(token,action,payload);
       if(result.state)setState(result.state);
+      else if(action==="state")setState(result as PState);
       return result;
     }catch(e){
       const message=e instanceof Error?e.message:"Demo request failed";
@@ -106,12 +107,14 @@ export function MarketPulseRail(){
 }
 
 export function MarketExplorer({compact=false}:{compact?:boolean}){
-  const {state,quotes,loading,refreshing,refresh,run,error}=useDemoState(DEFAULT_SYMBOLS);
+  const {token,state,quotes,loading,refreshing,refresh,run,error}=useDemoState(DEFAULT_SYMBOLS);
   const [search,setSearch]=useState("");
   const [category,setCategory]=useState<MarketCategory>("All");
   const [sort,setSort]=useState<"featured"|"symbol"|"price">("featured");
   const [watchOnly,setWatchOnly]=useState(false);
   const [busy,setBusy]=useState<string|null>(null);
+  const [page,setPage]=useState(0);
+  const pageSize=compact?8:25;
   const categories:MarketCategory[]=["All","Forex","Stocks","Commodities","Indices","Crypto"];
   const favorites=state?.preferences?.watchlist_symbols||[];
   const featured=["EURUSD","GBPUSD","USDJPY","XAUUSD","XAGUSD","BTCUSD","ETHUSD","NAS100","US30","US500","NIFTY50","USDINR","SOLUSD","SENSEX"];
@@ -126,7 +129,17 @@ export function MarketExplorer({compact=false}:{compact?:boolean}){
     else items=[...items].sort((a,b)=>(featured.indexOf(a.symbol)<0?999:featured.indexOf(a.symbol))-(featured.indexOf(b.symbol)<0?999:featured.indexOf(b.symbol)));
     return items;
   },[state?.instruments,search,category,watchOnly,favorites,sort,quotes]);
-  const shownResults=compact?results.slice(0,8):results;
+  useEffect(()=>{setPage(0);},[search,category,watchOnly]);
+  const pageCount=Math.max(1,Math.ceil(results.length/pageSize));
+  const shownResults=results.slice(page*pageSize,(page+1)*pageSize);
+  const pageSymbolKey=shownResults.map(i=>i.symbol).join(",");
+  useEffect(()=>{
+    if(!token||!pageSymbolKey)return;
+    const symbols=[...new Set([...DEFAULT_SYMBOLS,...pageSymbolKey.split(",")])];
+    void run("state",{symbols});
+    const id=window.setInterval(()=>void run("state",{symbols}),60000);
+    return()=>window.clearInterval(id);
+  },[token,pageSymbolKey,run]);
   const toggleFavorite=async(symbol:string)=>{
     if(!state)return;setBusy(symbol);
     const next=favorites.includes(symbol)?favorites.filter((x:string)=>x!==symbol):[...favorites,symbol];
@@ -138,6 +151,7 @@ export function MarketExplorer({compact=false}:{compact?:boolean}){
       <div><span className="portal-eyebrow">MARKET DISCOVERY</span><h2>Find your next <em>market.</em></h2><p>Search the full catalogue, build your watchlist and jump directly into the trading terminal.</p></div>
       <div className="market-explorer-meta"><b>{state?.instruments.length||"—"}</b><span>available instruments</span><button onClick={()=>void refresh()}><RefreshCw size={13}/> {refreshing?"Updating":"Refresh quotes"}</button></div>
     </div>
+    <div className={cn("market-data-connection-banner",state?.market_data?.configured?"configured":"not-configured")}><span className="market-data-connection-indicator"/><div><b>{state?.market_data?.configured?"Twelve Data provider configured":"Live market-data key not connected"}</b><small>{state?.market_data?.configured?"REST snapshots · "+(state.market_data.streaming?"streaming enabled":"no WebSocket stream")+" · "+state.market_data.quotes_with_execution+" quotes with bid/ask":"Add TWELVE_DATA_API_KEY to Supabase Edge Function secrets. Public live market display requires a suitable commercial data licence."}</small></div><span className="market-data-mode-tag">{state?.market_data?.configured?"SNAPSHOT MODE":"NOT CONNECTED"}</span></div>
     <div className="market-explorer-toolbar">
       <label className="market-search"><Search size={16}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search by symbol, name or asset class…"/><kbd>/</kbd></label>
       <button className={cn("watch-only-toggle",watchOnly&&"active")} onClick={()=>setWatchOnly(v=>!v)}><Star size={13} fill={watchOnly?"currentColor":"none"}/> Watchlist only</button>
@@ -147,16 +161,18 @@ export function MarketExplorer({compact=false}:{compact?:boolean}){
     {error&&<div className="portal-inline-error">{error}</div>}
     <div className="market-explorer-table-wrap">
       <table className="market-explorer-table">
-        <thead><tr><th>INSTRUMENT</th><th>ASSET CLASS</th><th>SELL / BID</th><th>BUY / ASK</th><th>SPREAD</th><th>FEED</th><th/></tr></thead>
+        <thead><tr><th>INSTRUMENT</th><th>ASSET CLASS</th><th>LAST</th><th>CHANGE</th><th>SELL / BID</th><th>BUY / ASK</th><th>SPREAD</th><th>FEED</th><th/></tr></thead>
         <tbody>{shownResults.map(i=>{
           const q=quotes.get(i.symbol),isFav=favorites.includes(i.symbol);
           return <tr key={i.symbol}>
             <td><div className="market-instrument-name"><span>{i.symbol.slice(0,2)}</span><div><b>{i.symbol}</b><small>{i.name}</small></div></div></td>
             <td><span className="market-class-tag">{i.category}</span></td>
-            <td className="numeric sell-text">{q?number(q.bid,i.precision):"—"}</td>
-            <td className="numeric buy-text">{q?number(q.ask,i.precision):"—"}</td>
-            <td className="numeric">{q?number(q.spread,i.precision):"—"}</td>
-            <td><span className={cn("feed-status",q?.is_stale?"stale":q?"live":"missing")}>{q?.is_stale?"Last known":q?"Available":"—"}</span></td>
+            <td className="numeric">{q?number(q.mid,i.precision):"—"}</td>
+            <td className={cn("numeric",q?.change_percent==null?"":q.change_percent>=0?"profit":"loss")}>{q?.change_percent==null?"—":pct(q.change_percent)}</td>
+            <td className="numeric sell-text">{q?.bid!=null?number(q.bid,i.precision):"—"}</td>
+            <td className="numeric buy-text">{q?.ask!=null?number(q.ask,i.precision):"—"}</td>
+            <td className="numeric">{q?.spread!=null?number(q.spread,i.precision):"—"}</td>
+            <td><span className={cn("feed-status",!q||q.is_stale?"stale":q.data_quality==="closed"?"closed":q.execution_available?"live":"mark-only")}>{!q?"No data":q.is_stale?"Stale":q.execution_available?"Bid/ask":q.data_quality==="closed"?"Market closed":"Mark only"}</span></td>
             <td><div className="market-row-actions"><button className={cn("market-star",isFav&&"active")} disabled={busy===i.symbol} onClick={()=>void toggleFavorite(i.symbol)} aria-label={isFav?"Remove from watchlist":"Add to watchlist"}><Star size={14} fill={isFav?"currentColor":"none"}/></button><Link href={"/terminal/?symbol="+i.symbol} className="market-trade-link">Trade <ArrowUpRight size={12}/></Link></div></td>
           </tr>;
         })}</tbody>
@@ -164,7 +180,7 @@ export function MarketExplorer({compact=false}:{compact?:boolean}){
       {loading&&!state&&<div className="market-explorer-empty">Loading the market catalogue…</div>}
       {!loading&&results.length===0&&<div className="market-explorer-empty">No instruments match these filters.</div>}
     </div>
-    <div className="market-table-foot"><span>Showing {shownResults.length} of {results.length} matching instruments</span><span>Quotes are indicative and may be delayed. Trading is simulated.</span></div>{compact&&results.length>shownResults.length&&<div className="market-compact-footer"><Link href="/markets/" className="portal-button ghost">Browse all {state?.instruments.length||123} instruments <ArrowRight size={13}/></Link></div>}
+    <div className="market-table-foot"><span>Showing {shownResults.length? page*pageSize+1:0}–{Math.min((page+1)*pageSize,results.length)} of {results.length} matching instruments</span><span>Provider timestamps and bid/ask are shown where supplied. No synthetic spreads.</span></div>{!compact&&<div className="market-pagination"><button disabled={page===0} onClick={()=>setPage(p=>Math.max(0,p-1))}>Previous</button><span>Page {page+1} of {pageCount}</span><button disabled={page+1>=pageCount} onClick={()=>setPage(p=>Math.min(pageCount-1,p+1))}>Next</button></div>}{compact&&results.length>shownResults.length&&<div className="market-compact-footer"><Link href="/markets/" className="portal-button ghost">Browse all {state?.instruments.length||123} instruments <ArrowRight size={13}/></Link></div>}
   </section>;
 }
 
@@ -183,18 +199,18 @@ function EquityChart({orders}:{orders:POrder[]}){
   }).join(" ");
   const last=curve[curve.length-1]||10000,first=curve[0]||10000;
   return <div className="equity-chart-wrap">
-    <div className="equity-chart-legend"><span><i/> DEMO EQUITY</span><b className={last>=first?"profit":"loss"}>{usd(last)}</b></div>
-    <svg className="equity-chart" viewBox="0 0 600 150" role="img" aria-label="Closed-trade demo equity curve">
+    <div className="equity-chart-legend"><span><i/> PAPER ACCOUNT EQUITY</span><b className={last>=first?"profit":"loss"}>{usd(last)}</b></div>
+    <svg className="equity-chart" viewBox="0 0 600 150" role="img" aria-label="Closed-trade paper equity curve">
       <defs><linearGradient id="equity-area" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#9a83ef" stopOpacity=".28"/><stop offset="1" stopColor="#9a83ef" stopOpacity="0"/></linearGradient></defs>
       {[25,55,85,115].map(y=><line key={y} x1="10" x2="590" y1={y} y2={y} stroke="currentColor" opacity=".11" strokeDasharray="3 5"/>)}
       {curve.length>1&&<polygon points={"12,136 "+points+" 588,136"} fill="url(#equity-area)"/>}
-      {curve.length>1?<polyline points={points} fill="none" stroke="#a58af6" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"/>:<text x="300" y="70" fill="currentColor" fontSize="12" opacity=".55" textAnchor="middle">Close your first demo trade to start the curve</text>}
+      {curve.length>1?<polyline points={points} fill="none" stroke="#a58af6" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"/>:<text x="300" y="70" fill="currentColor" fontSize="12" opacity=".55" textAnchor="middle">Close your first paper position to start the curve</text>}
     </svg>
     <div className="equity-chart-axis"><span>START</span><span>{curve.length>1?(curve.length-1)+" closed trades":"NO CLOSED TRADES"}</span><span>NOW</span></div>
   </div>;
 }
 
-export function DemoDashboard({view="overview"}:{view?:"overview"|"performance"}){
+export function AccountDashboard({view="overview"}:{view?:"overview"|"performance"}){
   const {state,quotes,loading,refreshing,error,refresh,run}=useDemoState(DEFAULT_SYMBOLS);
   const [showTicket,setShowTicket]=useState(false);
   const [symbol,setSymbol]=useState("EURUSD");
@@ -228,23 +244,23 @@ export function DemoDashboard({view="overview"}:{view?:"overview"|"performance"}
     setBusy(true);
     try{
       await run("order",{symbol,side,order_type:"MARKET",lots:amount,stop_loss:sl||null,take_profit:tp||null});
-      show(side+" "+symbol+" demo position opened.");
+      show(side+" "+symbol+" paper position opened.");
       setShowTicket(false);setSl("");setTp("");
     }catch(e){show(e instanceof Error?e.message:"Order was rejected.");}
     finally{setBusy(false);}
   };
   const close=(id:string)=>{void run("close_order",{order_id:id}).then(()=>show("Position closed.")).catch(e=>show(e instanceof Error?e.message:"Unable to close position."));};
   const switchPause=()=>{void run("kill_switch",{paused:!state?.account.trading_paused}).then(()=>show(state?.account.trading_paused?"Trading resumed.":"Kill Switch enabled. New orders paused.")).catch(e=>show(e instanceof Error?e.message:"Could not update trading status."));};
-  const reset=()=>{if(!window.confirm("Reset the virtual balance to $10,000 and cancel active demo orders?"))return;void run("reset_demo").then(()=>show("Demo account reset.")).catch(e=>show(e instanceof Error?e.message:"Reset failed."));};
+  const reset=()=>{if(!window.confirm("Reset the paper balance to $10,000 and cancel active positions?"))return;void run("reset_demo").then(()=>show("Paper account reset.")).catch(e=>show(e instanceof Error?e.message:"Reset failed."));};
   const exportCSV=()=>{
     const rows=[["Symbol","Side","Lots","Entry","Exit","Realized P/L USD","Closed at"],...filteredHistory.map(o=>[o.symbol,o.side,o.lots,o.entry_price??"",o.exit_price??"",o.realized_profit??"",o.closed_at??""])];
     const csv=rows.map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\n");
     const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
-    const a=document.createElement("a");a.href=url;a.download="zuperior-demo-trade-history.csv";a.click();URL.revokeObjectURL(url);
+    const a=document.createElement("a");a.href=url;a.download="zuperior-trade-history.csv";a.click();URL.revokeObjectURL(url);
   };
-  if(loading&&!state)return <div className="portal-loading"><div className="portal-loading-mark"><Zap size={22}/></div><span>Loading your demo workspace…</span></div>;
+  if(loading&&!state)return <div className="portal-loading"><div className="portal-loading-mark"><Zap size={22}/></div><span>Loading your trading workspace…</span></div>;
   if(view==="performance")return <div className="portal-dashboard">
-    <div className="portal-dashboard-header"><div><span className="portal-eyebrow">PERFORMANCE STUDIO</span><h1>Your trading, <em>decoded.</em></h1><p>Review the outcome of your closed demo positions. Statistics are based on the 100 most recent closed trades returned by your demo account.</p></div><div className="portal-head-actions"><button className="portal-button ghost" onClick={()=>void refresh()}><RefreshCw size={14}/> Refresh</button><button className="portal-button primary" onClick={exportCSV}><Download size={14}/> Export CSV</button></div></div>
+    <div className="portal-dashboard-header"><div><span className="portal-eyebrow">PERFORMANCE STUDIO</span><h1>Your trading, <em>decoded.</em></h1><p>Review your paper-position history. Statistics are based on the 100 most recent closed positions returned by your account.</p></div><div className="portal-head-actions"><button className="portal-button ghost" onClick={()=>void refresh()}><RefreshCw size={14}/> Refresh</button><button className="portal-button primary" onClick={exportCSV}><Download size={14}/> Export CSV</button></div></div>
     {error&&<div className="portal-inline-error">{error}</div>}
     <div className="portal-kpi-grid">
       <Kpi label="CLOSED TRADES" value={String(totalClosed)} note="Available trade history" icon={<Activity size={17}/>} />
@@ -257,15 +273,15 @@ export function DemoDashboard({view="overview"}:{view?:"overview"|"performance"}
       <section className="portal-card performance-stats-card"><span className="portal-eyebrow">TRADE QUALITY</span><h2>Win / loss profile</h2><div className="win-loss-bar"><i style={{width:totalClosed?winRate+"%":"0%"}}/></div><div className="win-loss-labels"><span>{number(winRate,1)}% wins</span><span>{number(100-winRate,1)}% losses / breakeven</span></div><div className="quality-stat"><span>Average winning trade</span><b className="profit">{usd(avgWin)}</b></div><div className="quality-stat"><span>Average losing trade</span><b className="loss">{usd(avgLoss>0?-avgLoss:0)}</b></div><div className="quality-stat"><span>Gross profit</span><b>{usd(grossWin)}</b></div><div className="quality-stat"><span>Gross loss</span><b>{usd(-grossLoss)}</b></div><div className="quality-stat"><span>Account equity</span><b>{usd(state?.account.equity)}</b></div></section>
     </div>
     <section className="portal-card journal-card"><div className="portal-card-header journal-header"><div><span className="portal-eyebrow">TRADE JOURNAL</span><h2>Closed positions</h2></div><div className="journal-controls"><select value={range} onChange={e=>setRange(e.target.value as any)}><option value="all">All available</option><option value="30d">Last 30 days</option><option value="7d">Last 7 days</option></select><select value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">All outcomes</option><option value="wins">Winners only</option><option value="losses">Losers only</option></select></div></div><div className="portal-table-wrap"><table className="portal-table"><thead><tr><th>INSTRUMENT</th><th>SIDE</th><th>VOLUME</th><th>OPEN</th><th>CLOSE</th><th>RESULT</th><th>DATE</th></tr></thead><tbody>{filteredHistory.map(o=><tr key={o.id}><td><b>{o.symbol}</b><small>{o.order_type}</small></td><td className={o.side==="BUY"?"buy-text":"sell-text"}>{o.side}</td><td>{number(o.lots,2)}</td><td>{number(o.entry_price,4)}</td><td>{number(o.exit_price,4)}</td><td className={(o.realized_profit||0)>=0?"profit":"loss"}>{usd(o.realized_profit)}</td><td>{o.closed_at?new Date(o.closed_at).toLocaleString():"—"}</td></tr>)}</tbody></table>{!filteredHistory.length&&<div className="portal-empty-state">No closed trades match this filter yet. Open a demo trade in the terminal to start your journal.</div>}</div></section>
-    <div className="portal-footnote"><Shield size={13}/> Demo analytics only. The history view contains up to 100 recent closed positions, not a complete audited statement.</div>
+    <div className="portal-footnote"><Shield size={13}/> Paper analytics only. The history view contains up to 100 recent closed positions, not a complete audited statement.</div>
   </div>;
 
   return <div className="portal-dashboard">
-    <div className="portal-dashboard-header"><div><span className="portal-eyebrow">YOUR ZUPERIOR WORKSPACE</span><h1>Good to see you, <em>Demo Trader.</em></h1><p>Your market snapshot, demo account health and active positions—all in one place.</p></div><div className="portal-head-actions"><span className="portal-demo-badge"><i/> DEMO ACCOUNT</span><button className="portal-button ghost" onClick={()=>void refresh()}><RefreshCw size={14}/> {refreshing?"Syncing":"Refresh"}</button><Link href="/terminal/" className="portal-button primary">Open Terminal <ArrowUpRight size={14}/></Link></div></div>
+    <div className="portal-dashboard-header"><div><span className="portal-eyebrow">YOUR ZUPERIOR WORKSPACE</span><h1>Good to see you, <em>Trader.</em></h1><p>Your market snapshot, account health and active positions—all in one place.</p></div><div className="portal-head-actions"><span className="portal-demo-badge"><i/> PAPER ACCOUNT</span><button className="portal-button ghost" onClick={()=>void refresh()}><RefreshCw size={14}/> {refreshing?"Syncing":"Refresh"}</button><Link href="/terminal/" className="portal-button primary">Open Terminal <ArrowUpRight size={14}/></Link></div></div>
     {error&&<div className="portal-inline-error">{error}</div>}
     {toast&&<div className="portal-toast"><Check size={14}/>{toast}<button onClick={()=>setToast("")}><X size={13}/></button></div>}
     <section className="portal-overview-grid">
-      <div className="portal-equity-card"><div className="portal-equity-top"><span>DEMO ACCOUNT EQUITY</span><span className="portal-virtual-tag">VIRTUAL · USD</span></div><div className="portal-equity-value">{usd(state?.account.equity)}</div><div className="portal-equity-change"><span className={(state?.account.total_pnl||0)>=0?"profit":"loss"}>{(state?.account.total_pnl||0)>=0?"+":""}{usd(state?.account.total_pnl||0)}</span><small>total demo P/L since reset</small></div><div className="portal-equity-bottom"><div><small>Balance</small><b>{usd(state?.account.balance)}</b></div><div><small>Floating P/L</small><b className={(state?.account.floating_pnl||0)>=0?"profit":"loss"}>{usd(state?.account.floating_pnl)}</b></div><div><small>Free margin</small><b>{usd(state?.account.free_margin)}</b></div></div><div className="portal-equity-glow"/></div>
+      <div className="portal-equity-card"><div className="portal-equity-top"><span>PAPER ACCOUNT EQUITY</span><span className="portal-virtual-tag">VIRTUAL · USD</span></div><div className="portal-equity-value">{usd(state?.account.equity)}</div><div className="portal-equity-change"><span className={(state?.account.total_pnl||0)>=0?"profit":"loss"}>{(state?.account.total_pnl||0)>=0?"+":""}{usd(state?.account.total_pnl||0)}</span><small>total paper P/L since reset</small></div><div className="portal-equity-bottom"><div><small>Balance</small><b>{usd(state?.account.balance)}</b></div><div><small>Floating P/L</small><b className={(state?.account.floating_pnl||0)>=0?"profit":"loss"}>{usd(state?.account.floating_pnl)}</b></div><div><small>Free margin</small><b>{usd(state?.account.free_margin)}</b></div></div><div className="portal-equity-glow"/></div>
       <div className="portal-quick-stats">
         <div className="portal-stat-card"><span><Wallet size={15}/> USED MARGIN</span><b>{usd(state?.account.margin)}</b><small>Margin currently in use</small></div>
         <div className="portal-stat-card"><span><Gauge size={15}/> MARGIN LEVEL</span><b>{state?.account.margin_level?number(state.account.margin_level,1)+"%":"—"}</b><small>Equity ÷ used margin</small></div>
@@ -275,17 +291,17 @@ export function DemoDashboard({view="overview"}:{view?:"overview"|"performance"}
     </section>
     <section className="portal-two-column">
       <div className="portal-card portal-positions-card"><div className="portal-card-header"><div><span className="portal-eyebrow">LIVE EXPOSURE</span><h2>Open positions</h2></div><Link href="/terminal/" className="portal-subtle-link">Manage all <ArrowRight size={13}/></Link></div>
-        {open.length?<div className="portal-position-list">{open.slice(0,7).map(o=><div className="portal-position-row" key={o.id}><span className={cn("position-side-indicator",o.side.toLowerCase())}>{o.side==="BUY"?"B":"S"}</span><div className="portal-position-symbol"><b>{o.symbol}</b><small>{number(o.lots,2)} lots · {o.order_type}</small></div><div className="portal-position-price"><small>MARK</small><b>{number(o.current_price,4)}</b></div><div className="portal-position-pnl"><small>FLOATING P/L</small><b className={(o.floating_pnl||0)>=0?"profit":"loss"}>{usd(o.floating_pnl)}</b></div><button className="portal-close-position" onClick={()=>close(o.id)} title="Close demo position"><X size={13}/></button></div>)}</div>:<div className="portal-empty-state compact"><Activity size={22}/><b>No open positions</b><span>Your active demo trades will appear here.</span><Link href="/terminal/" className="portal-inline-action">Open terminal <ArrowRight size={13}/></Link></div>}
+        {open.length?<div className="portal-position-list">{open.slice(0,7).map(o=><div className="portal-position-row" key={o.id}><span className={cn("position-side-indicator",o.side.toLowerCase())}>{o.side==="BUY"?"B":"S"}</span><div className="portal-position-symbol"><b>{o.symbol}</b><small>{number(o.lots,2)} lots · {o.order_type}</small></div><div className="portal-position-price"><small>MARK</small><b>{number(o.current_price,4)}</b></div><div className="portal-position-pnl"><small>FLOATING P/L</small><b className={(o.floating_pnl||0)>=0?"profit":"loss"}>{usd(o.floating_pnl)}</b></div><button className="portal-close-position" onClick={()=>close(o.id)} title="Close paper position"><X size={13}/></button></div>)}</div>:<div className="portal-empty-state compact"><Activity size={22}/><b>No open positions</b><span>Your active paper positions will appear here.</span><Link href="/terminal/" className="portal-inline-action">Open terminal <ArrowRight size={13}/></Link></div>}
       </div>
       <div className="portal-card portal-markets-card"><div className="portal-card-header"><div><span className="portal-eyebrow">WATCHLIST SNAPSHOT</span><h2>Markets to watch</h2></div><Link href="/markets/" className="portal-subtle-link">Explore all <ArrowRight size={13}/></Link></div>
         <div className="portal-mini-market-list">{["EURUSD","XAUUSD","BTCUSD","NAS100","NIFTY50"].map(s=>{const q=quotes.get(s),ins=state?.instruments.find(i=>i.symbol===s);return <Link href={"/terminal/?symbol="+s} key={s}><div><b>{s}</b><small>{ins?.name}</small></div><strong>{q?number(q.mid,ins?.precision??2):"—"}</strong><span className={cn("feed-status",q?.is_stale?"stale":q?"live":"missing")}>{q?.is_stale?"STALE":q?"FEED OK":"NO FEED"}</span><ArrowUpRight size={12}/></Link>;})}</div>
       </div>
     </section>
-    <section className="portal-card portal-quick-actions"><div className="portal-card-header"><div><span className="portal-eyebrow">TAKE CONTROL</span><h2>Quick actions</h2></div></div><div className="portal-action-grid"><button onClick={()=>setShowTicket(true)}><span><Plus size={18}/></span><b>Quick demo trade</b><small>Open a compact market ticket</small></button><Link href="/tools/"><span><SlidersHorizontal size={18}/></span><b>Risk tools</b><small>Plan size and review risk</small></Link><Link href="/dashboard/performance/"><span><LineChart size={18}/></span><b>Trade journal</b><small>Review closed positions</small></Link><button onClick={switchPause} className={state?.account.trading_paused?"pause-active":""}><span><ShieldAlert size={18}/></span><b>{state?.account.trading_paused?"Resume trading":"Kill Switch"}</b><small>{state?.account.trading_paused?"New demo orders are paused":"Pause new demo orders"}</small></button></div></section>
+    <section className="portal-card portal-quick-actions"><div className="portal-card-header"><div><span className="portal-eyebrow">TAKE CONTROL</span><h2>Quick actions</h2></div></div><div className="portal-action-grid"><button onClick={()=>setShowTicket(true)}><span><Plus size={18}/></span><b>Quick paper trade</b><small>Open a compact market ticket</small></button><Link href="/tools/"><span><SlidersHorizontal size={18}/></span><b>Risk tools</b><small>Plan size and review risk</small></Link><Link href="/dashboard/performance/"><span><LineChart size={18}/></span><b>Trade journal</b><small>Review closed positions</small></Link><button onClick={switchPause} className={state?.account.trading_paused?"pause-active":""}><span><ShieldAlert size={18}/></span><b>{state?.account.trading_paused?"Resume trading":"Kill Switch"}</b><small>{state?.account.trading_paused?"New paper orders are paused":"Pause new paper orders"}</small></button></div></section>
     <section className="portal-lower-grid"><div className="portal-card"><div className="portal-card-header"><div><span className="portal-eyebrow">PERFORMANCE PREVIEW</span><h2>Trade progress</h2></div><Link href="/dashboard/performance/" className="portal-subtle-link">Full analytics <ArrowRight size={13}/></Link></div><div className="portal-performance-preview"><div><b>{totalClosed?number(winRate,1)+"%":"—"}</b><small>Win rate</small></div><div><b>{usd(netClosed)}</b><small>Closed-trade P/L</small></div><div><b>{totalClosed}</b><small>Closed trades</small></div></div><EquityChart orders={closed}/></div>
-      <div className="portal-card portal-safety-card"><div className="portal-safety-icon"><Shield size={20}/></div><span className="portal-eyebrow">TRADING DISCIPLINE</span><h2>{state?.account.trading_paused?"You're in control.":"Keep your process in focus."}</h2><p>{state?.account.trading_paused?"The Kill Switch is active. New demo orders are blocked until you resume trading.":"Use the Kill Switch when you need a pause. It blocks new demo orders while your open positions remain available to manage."}</p><button onClick={switchPause} className={cn("portal-button",state?.account.trading_paused?"primary":"ghost")}>{state?.account.trading_paused?<Play size={14}/>:<Pause size={14}/>} {state?.account.trading_paused?"Resume trading":"Pause new orders"}</button><button onClick={reset} className="portal-reset-link">Reset virtual account to $10,000</button></div>
+      <div className="portal-card portal-safety-card"><div className="portal-safety-icon"><Shield size={20}/></div><span className="portal-eyebrow">TRADING DISCIPLINE</span><h2>{state?.account.trading_paused?"You're in control.":"Keep your process in focus."}</h2><p>{state?.account.trading_paused?"The Kill Switch is active. New paper orders are blocked until you resume trading.":"Use the Kill Switch when you need a pause. It blocks new paper orders while your open positions remain available to manage."}</p><button onClick={switchPause} className={cn("portal-button",state?.account.trading_paused?"primary":"ghost")}>{state?.account.trading_paused?<Play size={14}/>:<Pause size={14}/>} {state?.account.trading_paused?"Resume trading":"Pause new orders"}</button><button onClick={reset} className="portal-reset-link">Reset virtual account to $10,000</button></div>
     </section>
-    {showTicket&&<div className="portal-modal-backdrop" onClick={()=>setShowTicket(false)}><div className="portal-quick-ticket" onClick={e=>e.stopPropagation()}><div className="portal-modal-head"><div><span className="portal-eyebrow">DEMO ORDER</span><h2>Quick trade</h2></div><button onClick={()=>setShowTicket(false)}><X size={17}/></button></div><label className="portal-input-label">INSTRUMENT<select value={symbol} onChange={e=>setSymbol(e.target.value)}>{(state?.instruments||[]).filter(i=>i.category==="Forex"||i.symbol==="XAUUSD"||i.category==="Indices"||i.category==="Crypto").map(i=><option key={i.symbol} value={i.symbol}>{i.symbol} · {i.name}</option>)}</select></label><div className="portal-side-picker"><button className={side==="SELL"?"sell-selected":""} onClick={()=>setSide("SELL")}>Sell {quotes.get(symbol)?number(quotes.get(symbol)?.bid,state?.instruments.find(i=>i.symbol===symbol)?.precision??2):""}</button><button className={side==="BUY"?"buy-selected":""} onClick={()=>setSide("BUY")}>Buy {quotes.get(symbol)?number(quotes.get(symbol)?.ask,state?.instruments.find(i=>i.symbol===symbol)?.precision??2):""}</button></div><label className="portal-input-label">VOLUME (LOTS)<input type="number" min=".01" max="100" step=".01" value={lots} onChange={e=>setLots(e.target.value)}/></label><div className="portal-modal-fields"><label className="portal-input-label">STOP LOSS · OPTIONAL<input type="number" step="any" value={sl} onChange={e=>setSl(e.target.value)} placeholder="Price"/></label><label className="portal-input-label">TAKE PROFIT · OPTIONAL<input type="number" step="any" value={tp} onChange={e=>setTp(e.target.value)} placeholder="Price"/></label></div><div className="portal-demo-warning">Virtual funds only. This action will open a simulated market order.</div><button disabled={busy||state?.account.trading_paused} className="portal-button primary full" onClick={()=>void place()}>{busy?"Submitting…":"Place "+side+" demo order"}</button><Link href={"/terminal/?symbol="+symbol} className="portal-modal-terminal-link">Open full order ticket <ArrowUpRight size={12}/></Link></div></div>}
+    {showTicket&&<div className="portal-modal-backdrop" onClick={()=>setShowTicket(false)}><div className="portal-quick-ticket" onClick={e=>e.stopPropagation()}><div className="portal-modal-head"><div><span className="portal-eyebrow">PAPER ORDER</span><h2>Quick trade</h2></div><button onClick={()=>setShowTicket(false)}><X size={17}/></button></div><label className="portal-input-label">INSTRUMENT<select value={symbol} onChange={e=>setSymbol(e.target.value)}>{(state?.instruments||[]).filter(i=>i.category==="Forex"||i.symbol==="XAUUSD"||i.category==="Indices"||i.category==="Crypto").map(i=><option key={i.symbol} value={i.symbol}>{i.symbol} · {i.name}</option>)}</select></label><div className="portal-side-picker"><button className={side==="SELL"?"sell-selected":""} onClick={()=>setSide("SELL")}>Sell {quotes.get(symbol)?number(quotes.get(symbol)?.bid,state?.instruments.find(i=>i.symbol===symbol)?.precision??2):""}</button><button className={side==="BUY"?"buy-selected":""} onClick={()=>setSide("BUY")}>Buy {quotes.get(symbol)?number(quotes.get(symbol)?.ask,state?.instruments.find(i=>i.symbol===symbol)?.precision??2):""}</button></div><label className="portal-input-label">VOLUME (LOTS)<input type="number" min=".01" max="100" step=".01" value={lots} onChange={e=>setLots(e.target.value)}/></label><div className="portal-modal-fields"><label className="portal-input-label">STOP LOSS · OPTIONAL<input type="number" step="any" value={sl} onChange={e=>setSl(e.target.value)} placeholder="Price"/></label><label className="portal-input-label">TAKE PROFIT · OPTIONAL<input type="number" step="any" value={tp} onChange={e=>setTp(e.target.value)} placeholder="Price"/></label></div><div className="portal-demo-warning">Paper trading only. This action opens a simulated position; no broker order is sent.</div><button disabled={busy||state?.account.trading_paused} className="portal-button primary full" onClick={()=>void place()}>{busy?"Submitting…":"Place "+side+" paper order"}</button><Link href={"/terminal/?symbol="+symbol} className="portal-modal-terminal-link">Open full order ticket <ArrowUpRight size={12}/></Link></div></div>}
   </div>;
 }
 
@@ -307,7 +323,7 @@ export function SmartToolsSuite(){
     {tab==="converter"&&<CurrencyConverter/>}
     {tab==="analysis"&&<TechnicalSnapshot/>}
     {tab==="news"&&<MarketNewsWidget/>}
-    <div className="smart-tools-disclaimer"><Shield size={13}/> Independent demo tools. Market information can be delayed and does not constitute investment advice.</div>
+    <div className="smart-tools-disclaimer"><Shield size={13}/> Independent trading tools. Market information can be delayed and does not constitute investment advice.</div>
   </div>;
 }
 
@@ -377,7 +393,7 @@ const lessons=[
   {id:"market-basics",title:"Market fundamentals",level:"Beginner",duration:"8 min",summary:"Understand symbols, bid/ask, spread, sessions and the difference between base and quote currencies.",sections:[["Reading a Forex pair","EURUSD describes how many US dollars one euro is worth. The first currency is the base; the second is the quote currency."],["Bid, ask and spread","The bid is the price at which a market participant can sell; the ask is the price at which they can buy. The difference is the spread."],["Why sessions matter","Liquidity and volatility change through the day as regional markets open, overlap and close. A market can also be closed while a quote remains visible."]],question:"In EURUSD, which currency is the base currency?",answers:["US Dollar","Euro","Both equally"],correct:1},
   {id:"candlesticks",title:"Candlesticks & timeframes",level:"Beginner",duration:"10 min",summary:"Read open, high, low, close, candle bodies, wicks and the context of multiple timeframes.",sections:[["The candle body","A candle body connects the open and close for the selected interval. Its colour convention depends on the chart theme."],["The wick","The wick marks the highest and lowest traded prices in the interval. Long wicks can show rejection, but are not a signal by themselves."],["Timeframe context","A 5-minute candle and a daily candle tell different stories. Higher timeframes provide context; lower timeframes show more granular movement."]],question:"What do a candle's wicks represent?",answers:["Only the open and close","The high and low of the interval","The spread"],correct:1},
   {id:"orders",title:"Market & pending orders",level:"Beginner",duration:"9 min",summary:"Learn how market, limit and stop orders differ and why execution price can vary.",sections:[["Market orders","A market order requests immediate execution at the best available price. A displayed quote is not a guarantee of the eventual fill."],["Limit orders","A buy limit is set below the current market; a sell limit is set above. It seeks a more favourable price, but may not fill."],["Stop orders","A buy stop is normally placed above the market and a sell stop below it. When triggered, the order becomes a market-style execution request."]],question:"A buy limit is generally placed…",answers:["Above the current ask","Below the current ask","At any price without a trigger"],correct:1},
-  {id:"risk",title:"Position sizing & risk",level:"Intermediate",duration:"12 min",summary:"Turn a chosen risk percentage and stop distance into a theoretical position size.",sections:[["Risk amount","Risk amount = account equity × risk percentage. For a $10,000 demo account at 1%, the planned risk is $100."],["Position size","Theoretical lots = risk amount ÷ (stop distance × pip value per lot). The pip value depends on the instrument and account currency."],["Execution caveats","Spread, slippage, fees, gaps, leverage and contract specifications can change the realised result. Stops do not guarantee a fixed loss."]],question:"A $10,000 account risks 1%. What is the planned risk amount?",answers:["$10","$100","$1,000"],correct:1},
+  {id:"risk",title:"Position sizing & risk",level:"Intermediate",duration:"12 min",summary:"Turn a chosen risk percentage and stop distance into a theoretical position size.",sections:[["Risk amount","Risk amount = account equity × risk percentage. For a $10,000 paper account at 1%, the planned risk is $100."],["Position size","Theoretical lots = risk amount ÷ (stop distance × pip value per lot). The pip value depends on the instrument and account currency."],["Execution caveats","Spread, slippage, fees, gaps, leverage and contract specifications can change the realised result. Stops do not guarantee a fixed loss."]],question:"A $10,000 account risks 1%. What is the planned risk amount?",answers:["$10","$100","$1,000"],correct:1},
   {id:"journal",title:"Review & trade journaling",level:"Intermediate",duration:"7 min",summary:"Use a trading journal to review outcomes, rule adherence and recurring mistakes.",sections:[["Record the plan","Write down the setup, entry rationale, invalidation level and intended risk before placing a trade."],["Review outcomes","Track realised P/L alongside execution quality. One profitable outcome does not automatically mean the process was good."],["Look for patterns","Review samples rather than isolated trades. Look for repeated rule breaks, oversized exposure and changing performance by session or setup."]],question:"What should a journal review focus on?",answers:["Only the largest winning trade","Process quality and repeated patterns","Changing strategy after every loss"],correct:1}
 ];
 

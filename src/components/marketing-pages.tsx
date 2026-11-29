@@ -10,6 +10,7 @@ const nav=[
   {label:"Economic Calendar",href:"/tools/economic-calendar/"},
   {label:"Partners",href:"/partners/"},
   {label:"Why Zuperior",href:"/why-zuperior/"},
+  {label:"Contact",href:"/contact/"},
 ];
 export function MarketingShell({children,active}:{children:ReactNode;active?:string}){
   return <div className="marketing-site">
@@ -175,7 +176,7 @@ export function DemoTradingPage(){
   return <MarketingShell><PageHero eyebrow="ZUPERIOR DEMO LAB" title={<>Practise with virtual<br/><em>money. Learn with confidence.</em></>} description="Explore the trading terminal with a virtual $10,000 starting balance. Practise market and pending orders, inspect your positions and use risk controls without real funds." >
     <Link href="/terminal/" className="header-cta large">Open Demo Account <ArrowUpRight size={15}/></Link></PageHero>
     <section className="section-pad"><div className="marketing-container"><div className="demo-benefit-grid"><FeatureCard icon={Wallet} title="$10,000 virtual balance" body="Start your demo experience with a virtual account balance."/><FeatureCard icon={ShieldCheck} title="No financial risk" body="Orders and profit/loss are simulated. No deposit or withdrawal is possible."/><FeatureCard icon={Sparkles} title="Strategy tryouts" body="Practise different market ideas and review your order history."/><FeatureCard icon={LineChart} title="Live-style charts" body="TradingView chart embeds with timeframes and analysis tools."/></div>
-      <div className="demo-start-card"><div><Eyebrow>YOUR DEMO ACCOUNT</Eyebrow><h2>$10,000 <span>USD virtual</span></h2><p>No registration form or invite code. Open the terminal and a demo account is created in your browser session.</p></div><Link href="/terminal/" className="header-cta large">Start Demo Trading <ArrowUpRight size={15}/></Link></div>
+      <div className="demo-start-card"><div><Eyebrow>YOUR DEMO ACCOUNT</Eyebrow><h2>$10,000 <span>USD virtual</span></h2><p>Open the terminal and a demo account is created automatically in your browser session.</p></div><Link href="/terminal/" className="header-cta large">Start Demo Trading <ArrowUpRight size={15}/></Link></div>
     </div></section>
   </MarketingShell>;
 }

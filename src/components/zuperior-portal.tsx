@@ -209,13 +209,19 @@ function EquityChart({orders}:{orders:POrder[]}){
     return x.toFixed(1)+","+y.toFixed(1);
   }).join(" ");
   const last=curve[curve.length-1]||10000,first=curve[0]||10000;
+  const lastX=curve.length>1?588:12;
+  const lastY=128-((last-min)/spread)*102;
   return <div className="equity-chart-wrap">
     <div className="equity-chart-legend"><span><i/> PAPER ACCOUNT EQUITY</span><b className={last>=first?"profit":"loss"}>{usd(last)}</b></div>
     <svg className="equity-chart" viewBox="0 0 600 150" role="img" aria-label="Closed-trade paper equity curve">
       <defs><linearGradient id="equity-area" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#9a83ef" stopOpacity=".28"/><stop offset="1" stopColor="#9a83ef" stopOpacity="0"/></linearGradient></defs>
-      {[25,55,85,115].map(y=><line key={y} x1="10" x2="590" y1={y} y2={y} stroke="currentColor" opacity=".11" strokeDasharray="3 5"/>)}
-      {curve.length>1&&<polygon points={"12,136 "+points+" 588,136"} fill="url(#equity-area)"/>}
-      {curve.length>1?<polyline points={points} fill="none" stroke="#a58af6" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"/>:<text x="300" y="70" fill="currentColor" fontSize="12" opacity=".55" textAnchor="middle">Close your first paper position to start the curve</text>}
+      {[25,55,85,115].map(y=><line className="equity-chart-gridline" key={y} x1="10" x2="590" y1={y} y2={y} stroke="currentColor" opacity=".11" strokeDasharray="3 5"/>)}
+      {curve.length>1&&<polygon key={"area-"+points} className="equity-chart-area" points={"12,136 "+points+" 588,136"} fill="url(#equity-area)"/>}
+      {curve.length>1?<g key={"curve-"+points}>
+        <polyline className="equity-chart-line" pathLength="1" points={points} fill="none" stroke="#a58af6" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"/>
+        <circle className="equity-chart-marker-halo" cx={lastX} cy={lastY} r="10"/>
+        <circle className="equity-chart-marker" cx={lastX} cy={lastY} r="4.5"/>
+      </g>:<text x="300" y="70" fill="currentColor" fontSize="12" opacity=".55" textAnchor="middle">Close your first paper position to start the curve</text>}
     </svg>
     <div className="equity-chart-axis"><span>START</span><span>{curve.length>1?(curve.length-1)+" closed trades":"NO CLOSED TRADES"}</span><span>NOW</span></div>
   </div>;

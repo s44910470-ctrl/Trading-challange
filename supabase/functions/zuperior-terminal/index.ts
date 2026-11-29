@@ -243,8 +243,9 @@ async function fetchMarketQuote(db:any, symbol:string):Promise<Quote|null> {
   const instrument=bySymbol.get(symbol);
   if(!instrument)return null;
   const {data:cached}=await db.from("demo_quote_cache").select("*").eq("symbol",symbol).maybeSingle();
-  // Snapshot polling is cached briefly to protect public/provider rate limits.
-  if(cached && Date.now()-new Date(cached.received_at).getTime()<45000) {
+  // Keep licensed REST snapshots cached to protect credits, but refresh Coinbase crypto quotes frequently for live position P&L.
+  const cacheTtlMs=cached?.provider==="Coinbase Exchange"?5000:45000;
+  if(cached && Date.now()-new Date(cached.received_at).getTime()<cacheTtlMs) {
     const bid=cached.bid==null?null:Number(cached.bid),ask=cached.ask==null?null:Number(cached.ask);
     return {...cached,bid,ask,spread:cached.spread==null?null:Number(cached.spread),
       execution_available:Boolean(bid!=null&&ask!=null&&!cached.is_stale&&cached.data_quality==="live")};

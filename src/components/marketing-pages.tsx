@@ -141,7 +141,7 @@ export function MarketsPage(){
   return <MarketingShell active="Markets"><PageHero eyebrow="MARKET ACCESS" title={<>Explore global<br/><em>markets in one place.</em></>} description="Browse Forex, stocks, commodities, indices and crypto instruments from one demo trading terminal. Available prices may be delayed or indicative." >
     <Link href="/terminal/" className="header-cta large">Open Market Watch <ArrowUpRight size={15}/></Link></PageHero>
     <section className="section-pad"><div className="marketing-container"><SectionHeading eyebrow="EXPLORE MARKETS" title={<>100+ instruments.<br/><em>One trading workspace.</em></>} body="Select a category to explore representative symbols, then open the demo terminal to view the full searchable catalogue."/ >
-      <div className="market-groups">{groups.map((g,i)=><div className="market-group" key={g.title}><div className="market-group-head"><div><span>0{i+1}</span><h3>{g.title}</h3></div><p>{g.description}</p></div><div className="symbol-chips">{g.symbols.map(s=><Link href="/terminal/" key={s}>{s}<ArrowUpRight size={11}/></Link>)}</div></div>)}</div>
+      <div className="market-groups">{groups.map((g,i)=><div className="market-group" key={g.title}><div className="market-group-head"><div><span>0{i+1}</span><h3>{g.title}</h3></div><p>{g.description}</p></div><div className="symbol-chips">{g.symbols.map(s=><Link href={"/terminal/?symbol="+s} key={s}>{s}<ArrowUpRight size={11}/></Link>)}</div></div>)}</div>
       <div className="notice-strip"><InfoIcon/> Quotes, spreads, contract sizes and leverage are simulated or indicative. They are not exchange or broker execution prices.</div>
     </div></section>
   </MarketingShell>;

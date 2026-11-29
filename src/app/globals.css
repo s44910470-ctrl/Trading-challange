@@ -1102,3 +1102,11 @@ body { margin:0; }
   .arena-legal-footer { gap:6px;font-size:6px; }
 }
 @media(prefers-reduced-motion:reduce) { .arena-menu-backdrop,.arena-menu-drawer,.arena-quote-card { transition:none!important; } }
+
+
+/* Constrain the full-screen shell only while the chart terminal is active. */
+.terminal-app { height:auto;min-height:100svh;overflow:visible; }
+.terminal-app.trade-mode {
+  display:flex;flex-direction:column;height:100svh;min-height:100svh;overflow:hidden;
+}
+.terminal-app.trade-mode>.trade-workspace { flex:1 1 auto;min-height:0; }

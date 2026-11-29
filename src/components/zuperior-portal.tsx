@@ -123,7 +123,7 @@ export function MarketExplorer({compact=false}:{compact?:boolean}){
     if(q)items=items.filter(i=>i.symbol.toLowerCase().includes(q)||i.name.toLowerCase().includes(q)||i.category.toLowerCase().includes(q));
     if(sort==="symbol")items=[...items].sort((a,b)=>a.symbol.localeCompare(b.symbol));
     else if(sort==="price")items=[...items].sort((a,b)=>(quotes.get(b.symbol)?.mid||0)-(quotes.get(a.symbol)?.mid||0));
-    else items=[...items].sort((a,b)=>featured.indexOf(a.symbol)-featured.indexOf(b.symbol));
+    else items=[...items].sort((a,b)=>(featured.indexOf(a.symbol)<0?999:featured.indexOf(a.symbol))-(featured.indexOf(b.symbol)<0?999:featured.indexOf(b.symbol)));
     return items;
   },[state?.instruments,search,category,watchOnly,favorites,sort,quotes]);
   const shownResults=compact?results.slice(0,8):results;

@@ -64,6 +64,29 @@ function FeatureCard({icon:Icon,title,body,href}:{icon:any;title:string;body:str
 function SectionHeading({eyebrow,title,body}:{eyebrow:string;title:ReactNode;body?:string}){
   return <div className="section-heading"><Eyebrow>{eyebrow}</Eyebrow><h2>{title}</h2>{body&&<p>{body}</p>}</div>;
 }
+function MarketVisualShowcase(){
+  const assets=[
+    {title:"Forex",sub:"GLOBAL CURRENCIES",symbol:"EURUSD · GBPUSD",icon:Globe2,image:"https://images.hl.uk/vvl3z0p6qtad/4HkhlH9708kY2IIbKHjRIO/a95cfb73cac9c597f2afc21646295394/View_of_the_City_of_London_s_illuminated_financial_district_skyline_at_dusk.jpg?w=1080",href:"/terminal/?symbol=EURUSD",tone:"fx"},
+    {title:"Equities",sub:"GLOBAL COMPANIES",symbol:"AAPL · NVDA · MSFT",icon:LineChart,image:"https://images.unsplash.com/photo-1744782211816-c5224434614f?auto=format&fit=crop&fm=jpg&q=85&w=1400",href:"/markets/",tone:"equities"},
+    {title:"Commodities",sub:"METALS & ENERGY",symbol:"XAUUSD · XAGUSD",icon:Coins,image:"https://images.unsplash.com/photo-1718752773283-de1f92513671?auto=format&fit=crop&w=1200&q=85",href:"/terminal/?symbol=XAUUSD",tone:"commodities"},
+    {title:"Indices",sub:"GLOBAL BENCHMARKS",symbol:"NAS100 · US30 · NIFTY50",icon:ChartCandlestick,image:"https://storage.googleapis.com/quants-images-prod/scantrader/upload/0199366746d300004f41000000000000.png",href:"/terminal/?symbol=NAS100",tone:"indices"},
+    {title:"Crypto",sub:"DIGITAL ASSETS",symbol:"BTCUSD · ETHUSD",icon:Sparkles,image:"https://storage.ghost.io/c/77/d6/77d6243a-bc67-4615-836e-adbf61cf2910/content/images/2025/08/4-4-1.png",href:"/terminal/?symbol=BTCUSD",tone:"crypto"},
+  ];
+  return <div className="market-visual-showcase">
+    <div className="market-visual-heading"><div><span className="portal-eyebrow">EXPLORE BY ASSET CLASS</span><h2>Global markets.<br/><em>Distinct perspectives.</em></h2></div><p>Move from currencies to equities, metals, indices and digital assets with one consistent market workflow.</p></div>
+    <div className="market-visual-grid">{assets.map((asset,index)=>{
+      const Icon=asset.icon;
+      return <Link href={asset.href} key={asset.title} className={"market-visual-card market-visual-"+asset.tone}>
+        <img src={asset.image} alt={asset.title+" market visual"} loading="lazy" decoding="async"/>
+        <span className="market-visual-scrim"/>
+        <span className="market-visual-index">0{index+1} / GLOBAL MARKETS</span>
+        <span className="market-visual-icon"><Icon size={18}/></span>
+        <span className="market-visual-copy"><small>{asset.sub}</small><b>{asset.title}</b><span>{asset.symbol}</span></span>
+        <span className="market-visual-arrow"><ArrowUpRight size={16}/></span>
+      </Link>;
+    })}</div>
+  </div>;
+}
 
 export function HomePage(){
   return <MarketingShell active="Trading">
@@ -78,6 +101,7 @@ export function HomePage(){
             <div className="premium-proof-row"><span><Check size={14}/> 123 market instruments</span><span><Check size={14}/> TradingView-powered charts</span><span><Check size={14}/> Virtual funds only</span></div>
           </div>
           <div className="premium-hero-visual">
+            <div className="premium-hero-photo"><img src="https://images.unsplash.com/photo-1744782211816-c5224434614f?auto=format&fit=crop&fm=jpg&q=85&w=1500" alt="Professional market analysis workstation with trading charts" loading="eager" decoding="async"/><span><i/> GLOBAL MARKET INTELLIGENCE</span></div>
             <div className="hero-dashboard-window">
               <div className="hero-window-header"><div><i/><i/><i/></div><span>ZUPERIOR / PORTFOLIO OVERVIEW</span><b>MARKET WORKSPACE</b></div>
               <div className="hero-window-content">
@@ -124,6 +148,7 @@ export function HomePage(){
           <MarketExplorer compact/>
         </div>
       </section>
+      <section className="premium-section premium-market-visual-section"><div className="marketing-container"><MarketVisualShowcase/></div></section>
 
       <section className="premium-section premium-tools-section">
         <div className="marketing-container premium-tools-grid">
@@ -146,6 +171,7 @@ export function MarketsPage(){
     <PageHero eyebrow="GLOBAL MARKET ACCESS" title={<>One search.<br/><em>Every asset class.</em></>} description="Explore the complete Zuperior market catalogue. Search by symbol or asset name, filter by market, build your watchlist and open any instrument in the terminal.">
       <Link href="/terminal/" className="header-cta large">Open Trading Terminal <ArrowUpRight size={15}/></Link>
     </PageHero>
+    <section className="section-pad market-visual-section"><div className="marketing-container"><MarketVisualShowcase/></div></section>
     <section className="section-pad"><div className="marketing-container"><MarketExplorer/></div></section>
     <section className="section-pad muted-section"><div className="marketing-container"><div className="market-data-note"><div><span className="portal-eyebrow">MARKET DATA TRANSPARENCY</span><h2>Know what your quote <em>represents.</em></h2><p>Indicative prices are supplied by a third-party market-data source and may be delayed, stale or unavailable. They are not executable broker prices. The terminal blocks new paper orders when the required quote is stale.</p></div><Link href="/terminal/" className="header-cta large">Open the terminal <ArrowUpRight size={14}/></Link></div></div></section>
   </MarketingShell>;
@@ -155,7 +181,7 @@ export function PlatformsPage(){
   return <MarketingShell active="Platforms"><PageHero eyebrow="TRADING PLATFORMS" title={<>A modern way<br/><em>to trade the markets.</em></>} description="Use the Zuperior-style web terminal with integrated TradingView charts, market watch and account tools. Paper execution only; no broker connection is configured." >
     <Link href="/terminal/" className="header-cta large">Open Web Terminal <ArrowUpRight size={15}/></Link></PageHero>
     <section className="section-pad"><div className="marketing-container platform-page-grid"><div><Eyebrow>PROPRIETARY WEB TERMINAL</Eyebrow><h2>Everything in one<br/><em>trading workspace.</em></h2><p>The terminal brings multi-chart analysis, searchable markets, a configurable order ticket, position management and account metrics together in one responsive workspace.</p><div className="platform-checks"><span><Check size={15}/> TradingView chart embeds</span><span><Check size={15}/> 1 / 2 / 4 / 8 chart layouts</span><span><Check size={15}/> Regular, one-click and risk-calculator modes</span><span><Check size={15}/> Open, pending and closed orders</span><span><Check size={15}/> Price alerts and Kill Switch</span></div><Link href="/terminal/" className="inline-arrow">Launch terminal <ArrowRight size={15}/></Link></div>
-      <div className="platform-card"><div className="platform-card-top"><span>WEB TERMINAL</span><span className="platform-card-badge">PAPER</span></div><div className="platform-card-graphic"><div className="fake-sidebar"/><div className="fake-chart"><i/><i/><i/><i/><i/><i/><i/><i/><i/><i/><i/><i/><i/></div><div className="fake-ticket"><i/><i/><i/><i/></div></div><div className="platform-card-footer"><b>Built for focused market analysis</b><span>Web · Mobile · Tablet</span></div></div></div>
+      <div className="platform-card"><div className="platform-card-top"><span>WEB TERMINAL</span><span className="platform-card-badge">PAPER</span></div><div className="platform-card-graphic platform-card-image"><img src="https://images.unsplash.com/photo-1744782211816-c5224434614f?auto=format&fit=crop&fm=jpg&q=85&w=1200" alt="Multi-screen professional market charting setup" loading="lazy" decoding="async"/><span className="platform-image-overlay"/><span className="platform-image-caption"><ChartCandlestick size={14}/> MULTI-MARKET ANALYSIS</span><div className="fake-sidebar"/><div className="fake-chart"><i/><i/><i/><i/><i/><i/><i/><i/><i/><i/><i/><i/><i/></div><div className="fake-ticket"><i/><i/><i/><i/></div></div><div className="platform-card-footer"><b>Built for focused market analysis</b><span>Web · Mobile · Tablet</span></div></div></div>
     </section>
     <section className="section-pad muted-section"><div className="marketing-container"><SectionHeading eyebrow="INTEGRATED TOOLS" title={<>A clearer view of<br/><em>every market move.</em></>} body="Use the chart and market-data experience together with the order controls and account metrics."/ >
       <div className="platform-feature-grid"><FeatureCard icon={LineChart} title="TradingView charts" body="Technical charts with symbol selection, timeframes and built-in chart tools."/><FeatureCard icon={LayoutGrid} title="Multi-chart view" body="Keep up to eight chart panels in a single workspace."/><FeatureCard icon={ShieldCheck} title="Risk controls" body="Estimate position size, monitor margin and pause new orders with Kill Switch."/></div></div></section>

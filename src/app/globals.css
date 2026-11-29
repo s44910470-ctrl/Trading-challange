@@ -904,3 +904,25 @@ button:disabled{opacity:.45;cursor:not-allowed}
   .ticket-fields { grid-template-columns:1fr; }
   .ticket-quote-row > div > b { font-size:12px; }
 }
+
+
+/* Keep the instrument menu above the chart while clipping only chart media. */
+.terminal-chart-card { overflow:visible; }
+.chart-toolbar {
+  position:relative;
+  z-index:28;
+  overflow:visible;
+  border-radius:14px 14px 0 0;
+}
+.chart-canvas {
+  overflow:hidden;
+  border-radius:0 0 12px 12px;
+}
+.chart-footer { border-radius:0 0 13px 13px; }
+.chart-fullscreen .chart-toolbar { border-radius:0; }
+.chart-fullscreen .chart-canvas { border-radius:0; }
+@media(max-width:680px) {
+  .chart-toolbar { border-radius:11px 11px 0 0; }
+  .chart-canvas { border-radius:0 0 10px 10px; }
+  .chart-footer { border-radius:0 0 10px 10px; }
+}

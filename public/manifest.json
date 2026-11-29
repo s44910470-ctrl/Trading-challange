@@ -1,7 +1,7 @@
 {
-  "name": "Zuperior Demo Trading Terminal",
+  "name": "Zuperior Trading Workspace",
   "short_name": "Zuperior",
-  "description": "Multi-market demo trading terminal. Virtual funds only.",
+  "description": "Multi-market trading workspace with market intelligence, charts and transparent paper execution.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

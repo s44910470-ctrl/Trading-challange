@@ -29,10 +29,10 @@ const usd=(v:number|null|undefined)=>v==null||!Number.isFinite(v)?"—":new Intl
 const pct=(v:number|null|undefined)=>v==null||!Number.isFinite(v)?"—":(v>=0?"+":"")+v.toFixed(2)+"%";
 
 function getSessionToken(){
-  let token=window.localStorage.getItem("zuperior-demo-session")||"";
+  let token=window.localStorage.getItem("zuperior-session")||"";
   if(token.length<32){
     token=window.crypto.randomUUID().replace(/-/g,"")+window.crypto.randomUUID().replace(/-/g,"");
-    window.localStorage.setItem("zuperior-demo-session",token);
+    window.localStorage.setItem("zuperior-session",token);
   }
   return token;
 }
@@ -47,7 +47,7 @@ async function portalApi<T=any>(token:string,action:string,payload:Record<string
   return data as T;
 }
 
-function useDemoState(symbols:string[]=DEFAULT_SYMBOLS){
+function useTradingState(symbols:string[]=DEFAULT_SYMBOLS){
   const [token,setToken]=useState("");
   const [state,setState]=useState<PState|null>(null);
   const [loading,setLoading]=useState(true);
@@ -74,7 +74,7 @@ function useDemoState(symbols:string[]=DEFAULT_SYMBOLS){
     return()=>window.clearInterval(id);
   },[token,refresh]);
   const run=useCallback(async(action:string,payload:Record<string,unknown>={})=>{
-    if(!token)throw new Error("Demo session is still starting.");
+    if(!token)throw new Error("Trading session is still starting.");
     setError("");
     try{
       const result=await portalApi<any>(token,action,payload);
@@ -82,7 +82,7 @@ function useDemoState(symbols:string[]=DEFAULT_SYMBOLS){
       else if(action==="state")setState(result as PState);
       return result;
     }catch(e){
-      const message=e instanceof Error?e.message:"Demo request failed";
+      const message=e instanceof Error?e.message:"Trading request failed";
       setError(message);throw e;
     }
   },[token]);
@@ -91,11 +91,11 @@ function useDemoState(symbols:string[]=DEFAULT_SYMBOLS){
 }
 
 export function MarketPulseRail(){
-  const {state,quotes,refreshing}=useDemoState(["EURUSD","GBPUSD","USDJPY","XAUUSD","BTCUSD","NAS100","NIFTY50","US30"]);
+  const {state,quotes,refreshing}=useTradingState(["EURUSD","GBPUSD","USDJPY","XAUUSD","BTCUSD","NAS100","NIFTY50","US30"]);
   const symbols=["EURUSD","XAUUSD","BTCUSD","NAS100","NIFTY50","USDJPY"];
   const precision=(s:string)=>state?.instruments.find(i=>i.symbol===s)?.precision??2;
   return <div className="market-pulse-rail">
-    <div className="pulse-label"><span className="pulse-live-dot"/><b>MARKET PULSE</b><small>{refreshing?"SYNCING":"INDICATIVE FEED"}</small></div>
+    <div className="pulse-label"><span className={cn("pulse-live-dot",!state?.market_data?.configured&&"pulse-warn")}/><b>MARKET PULSE</b><small>{refreshing?"SYNCING":state?.market_data?.configured?"TWELVE DATA":"DATA KEY REQUIRED"}</small></div>
     <div className="pulse-scroll">{symbols.map(symbol=>{
       const q=quotes.get(symbol),p=precision(symbol);
       return <Link href={"/terminal/?symbol="+symbol} key={symbol} className="pulse-item">
@@ -107,7 +107,7 @@ export function MarketPulseRail(){
 }
 
 export function MarketExplorer({compact=false}:{compact?:boolean}){
-  const {token,state,quotes,loading,refreshing,refresh,run,error}=useDemoState(DEFAULT_SYMBOLS);
+  const {token,state,quotes,loading,refreshing,refresh,run,error}=useTradingState(DEFAULT_SYMBOLS);
   const [search,setSearch]=useState("");
   const [category,setCategory]=useState<MarketCategory>("All");
   const [sort,setSort]=useState<"featured"|"symbol"|"price">("featured");
@@ -211,7 +211,7 @@ function EquityChart({orders}:{orders:POrder[]}){
 }
 
 export function AccountDashboard({view="overview"}:{view?:"overview"|"performance"}){
-  const {state,quotes,loading,refreshing,error,refresh,run}=useDemoState(DEFAULT_SYMBOLS);
+  const {state,quotes,loading,refreshing,error,refresh,run}=useTradingState(DEFAULT_SYMBOLS);
   const [showTicket,setShowTicket]=useState(false);
   const [symbol,setSymbol]=useState("EURUSD");
   const [side,setSide]=useState<"BUY"|"SELL">("BUY");
@@ -272,12 +272,12 @@ export function AccountDashboard({view="overview"}:{view?:"overview"|"performanc
       <section className="portal-card performance-main-card"><div className="portal-card-header"><div><span className="portal-eyebrow">EQUITY DEVELOPMENT</span><h2>Closed-trade curve</h2></div><span className="portal-card-tag">LAST 100 TRADES</span></div><EquityChart orders={closed}/></section>
       <section className="portal-card performance-stats-card"><span className="portal-eyebrow">TRADE QUALITY</span><h2>Win / loss profile</h2><div className="win-loss-bar"><i style={{width:totalClosed?winRate+"%":"0%"}}/></div><div className="win-loss-labels"><span>{number(winRate,1)}% wins</span><span>{number(100-winRate,1)}% losses / breakeven</span></div><div className="quality-stat"><span>Average winning trade</span><b className="profit">{usd(avgWin)}</b></div><div className="quality-stat"><span>Average losing trade</span><b className="loss">{usd(avgLoss>0?-avgLoss:0)}</b></div><div className="quality-stat"><span>Gross profit</span><b>{usd(grossWin)}</b></div><div className="quality-stat"><span>Gross loss</span><b>{usd(-grossLoss)}</b></div><div className="quality-stat"><span>Account equity</span><b>{usd(state?.account.equity)}</b></div></section>
     </div>
-    <section className="portal-card journal-card"><div className="portal-card-header journal-header"><div><span className="portal-eyebrow">TRADE JOURNAL</span><h2>Closed positions</h2></div><div className="journal-controls"><select value={range} onChange={e=>setRange(e.target.value as any)}><option value="all">All available</option><option value="30d">Last 30 days</option><option value="7d">Last 7 days</option></select><select value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">All outcomes</option><option value="wins">Winners only</option><option value="losses">Losers only</option></select></div></div><div className="portal-table-wrap"><table className="portal-table"><thead><tr><th>INSTRUMENT</th><th>SIDE</th><th>VOLUME</th><th>OPEN</th><th>CLOSE</th><th>RESULT</th><th>DATE</th></tr></thead><tbody>{filteredHistory.map(o=><tr key={o.id}><td><b>{o.symbol}</b><small>{o.order_type}</small></td><td className={o.side==="BUY"?"buy-text":"sell-text"}>{o.side}</td><td>{number(o.lots,2)}</td><td>{number(o.entry_price,4)}</td><td>{number(o.exit_price,4)}</td><td className={(o.realized_profit||0)>=0?"profit":"loss"}>{usd(o.realized_profit)}</td><td>{o.closed_at?new Date(o.closed_at).toLocaleString():"—"}</td></tr>)}</tbody></table>{!filteredHistory.length&&<div className="portal-empty-state">No closed trades match this filter yet. Open a demo trade in the terminal to start your journal.</div>}</div></section>
+    <section className="portal-card journal-card"><div className="portal-card-header journal-header"><div><span className="portal-eyebrow">TRADE JOURNAL</span><h2>Closed positions</h2></div><div className="journal-controls"><select value={range} onChange={e=>setRange(e.target.value as any)}><option value="all">All available</option><option value="30d">Last 30 days</option><option value="7d">Last 7 days</option></select><select value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">All outcomes</option><option value="wins">Winners only</option><option value="losses">Losers only</option></select></div></div><div className="portal-table-wrap"><table className="portal-table"><thead><tr><th>INSTRUMENT</th><th>SIDE</th><th>VOLUME</th><th>OPEN</th><th>CLOSE</th><th>RESULT</th><th>DATE</th></tr></thead><tbody>{filteredHistory.map(o=><tr key={o.id}><td><b>{o.symbol}</b><small>{o.order_type}</small></td><td className={o.side==="BUY"?"buy-text":"sell-text"}>{o.side}</td><td>{number(o.lots,2)}</td><td>{number(o.entry_price,4)}</td><td>{number(o.exit_price,4)}</td><td className={(o.realized_profit||0)>=0?"profit":"loss"}>{usd(o.realized_profit)}</td><td>{o.closed_at?new Date(o.closed_at).toLocaleString():"—"}</td></tr>)}</tbody></table>{!filteredHistory.length&&<div className="portal-empty-state">No closed trades match this filter yet. Open a paper trade in the terminal to start your journal.</div>}</div></section>
     <div className="portal-footnote"><Shield size={13}/> Paper analytics only. The history view contains up to 100 recent closed positions, not a complete audited statement.</div>
   </div>;
 
   return <div className="portal-dashboard">
-    <div className="portal-dashboard-header"><div><span className="portal-eyebrow">YOUR ZUPERIOR WORKSPACE</span><h1>Good to see you, <em>Trader.</em></h1><p>Your market snapshot, account health and active positions—all in one place.</p></div><div className="portal-head-actions"><span className="portal-demo-badge"><i/> PAPER ACCOUNT</span><button className="portal-button ghost" onClick={()=>void refresh()}><RefreshCw size={14}/> {refreshing?"Syncing":"Refresh"}</button><Link href="/terminal/" className="portal-button primary">Open Terminal <ArrowUpRight size={14}/></Link></div></div>
+    <div className="portal-dashboard-header"><div><span className="portal-eyebrow">YOUR ZUPERIOR WORKSPACE</span><h1>Good to see you, <em>Trader.</em></h1><p>Your market snapshot, account health and active positions—all in one place.</p></div><div className="portal-head-actions"><span className="portal-demo-badge"><i/> PAPER ACCOUNT</span><span className={cn("portal-demo-badge",state?.market_data?.configured?"":"provider-required")}><i/> {state?.market_data?.configured?"DATA API CONNECTED":"DATA KEY REQUIRED"}</span><button className="portal-button ghost" onClick={()=>void refresh()}><RefreshCw size={14}/> {refreshing?"Syncing":"Refresh"}</button><Link href="/terminal/" className="portal-button primary">Open Terminal <ArrowUpRight size={14}/></Link></div></div>
     {error&&<div className="portal-inline-error">{error}</div>}
     {toast&&<div className="portal-toast"><Check size={14}/>{toast}<button onClick={()=>setToast("")}><X size={13}/></button></div>}
     <section className="portal-overview-grid">
@@ -301,7 +301,7 @@ export function AccountDashboard({view="overview"}:{view?:"overview"|"performanc
     <section className="portal-lower-grid"><div className="portal-card"><div className="portal-card-header"><div><span className="portal-eyebrow">PERFORMANCE PREVIEW</span><h2>Trade progress</h2></div><Link href="/dashboard/performance/" className="portal-subtle-link">Full analytics <ArrowRight size={13}/></Link></div><div className="portal-performance-preview"><div><b>{totalClosed?number(winRate,1)+"%":"—"}</b><small>Win rate</small></div><div><b>{usd(netClosed)}</b><small>Closed-trade P/L</small></div><div><b>{totalClosed}</b><small>Closed trades</small></div></div><EquityChart orders={closed}/></div>
       <div className="portal-card portal-safety-card"><div className="portal-safety-icon"><Shield size={20}/></div><span className="portal-eyebrow">TRADING DISCIPLINE</span><h2>{state?.account.trading_paused?"You're in control.":"Keep your process in focus."}</h2><p>{state?.account.trading_paused?"The Kill Switch is active. New paper orders are blocked until you resume trading.":"Use the Kill Switch when you need a pause. It blocks new paper orders while your open positions remain available to manage."}</p><button onClick={switchPause} className={cn("portal-button",state?.account.trading_paused?"primary":"ghost")}>{state?.account.trading_paused?<Play size={14}/>:<Pause size={14}/>} {state?.account.trading_paused?"Resume trading":"Pause new orders"}</button><button onClick={reset} className="portal-reset-link">Reset virtual account to $10,000</button></div>
     </section>
-    {showTicket&&<div className="portal-modal-backdrop" onClick={()=>setShowTicket(false)}><div className="portal-quick-ticket" onClick={e=>e.stopPropagation()}><div className="portal-modal-head"><div><span className="portal-eyebrow">PAPER ORDER</span><h2>Quick trade</h2></div><button onClick={()=>setShowTicket(false)}><X size={17}/></button></div><label className="portal-input-label">INSTRUMENT<select value={symbol} onChange={e=>setSymbol(e.target.value)}>{(state?.instruments||[]).filter(i=>i.category==="Forex"||i.symbol==="XAUUSD"||i.category==="Indices"||i.category==="Crypto").map(i=><option key={i.symbol} value={i.symbol}>{i.symbol} · {i.name}</option>)}</select></label><div className="portal-side-picker"><button className={side==="SELL"?"sell-selected":""} onClick={()=>setSide("SELL")}>Sell {quotes.get(symbol)?number(quotes.get(symbol)?.bid,state?.instruments.find(i=>i.symbol===symbol)?.precision??2):""}</button><button className={side==="BUY"?"buy-selected":""} onClick={()=>setSide("BUY")}>Buy {quotes.get(symbol)?number(quotes.get(symbol)?.ask,state?.instruments.find(i=>i.symbol===symbol)?.precision??2):""}</button></div><label className="portal-input-label">VOLUME (LOTS)<input type="number" min=".01" max="100" step=".01" value={lots} onChange={e=>setLots(e.target.value)}/></label><div className="portal-modal-fields"><label className="portal-input-label">STOP LOSS · OPTIONAL<input type="number" step="any" value={sl} onChange={e=>setSl(e.target.value)} placeholder="Price"/></label><label className="portal-input-label">TAKE PROFIT · OPTIONAL<input type="number" step="any" value={tp} onChange={e=>setTp(e.target.value)} placeholder="Price"/></label></div><div className="portal-demo-warning">Paper trading only. This action opens a simulated position; no broker order is sent.</div><button disabled={busy||state?.account.trading_paused} className="portal-button primary full" onClick={()=>void place()}>{busy?"Submitting…":"Place "+side+" paper order"}</button><Link href={"/terminal/?symbol="+symbol} className="portal-modal-terminal-link">Open full order ticket <ArrowUpRight size={12}/></Link></div></div>}
+    {showTicket&&<div className="portal-modal-backdrop" onClick={()=>setShowTicket(false)}><div className="portal-quick-ticket" onClick={e=>e.stopPropagation()}><div className="portal-modal-head"><div><span className="portal-eyebrow">PAPER ORDER</span><h2>Quick trade</h2></div><button onClick={()=>setShowTicket(false)}><X size={17}/></button></div><label className="portal-input-label">INSTRUMENT<select value={symbol} onChange={e=>setSymbol(e.target.value)}>{(state?.instruments||[]).filter(i=>i.category==="Forex"||i.symbol==="XAUUSD"||i.category==="Indices"||i.category==="Crypto").map(i=><option key={i.symbol} value={i.symbol}>{i.symbol} · {i.name}</option>)}</select></label><div className="portal-side-picker"><button className={side==="SELL"?"sell-selected":""} onClick={()=>setSide("SELL")}>Sell {quotes.get(symbol)?number(quotes.get(symbol)?.bid,state?.instruments.find(i=>i.symbol===symbol)?.precision??2):""}</button><button className={side==="BUY"?"buy-selected":""} onClick={()=>setSide("BUY")}>Buy {quotes.get(symbol)?number(quotes.get(symbol)?.ask,state?.instruments.find(i=>i.symbol===symbol)?.precision??2):""}</button></div><label className="portal-input-label">VOLUME (LOTS)<input type="number" min=".01" max="100" step=".01" value={lots} onChange={e=>setLots(e.target.value)}/></label><div className="portal-modal-fields"><label className="portal-input-label">STOP LOSS · OPTIONAL<input type="number" step="any" value={sl} onChange={e=>setSl(e.target.value)} placeholder="Price"/></label><label className="portal-input-label">TAKE PROFIT · OPTIONAL<input type="number" step="any" value={tp} onChange={e=>setTp(e.target.value)} placeholder="Price"/></label></div><div className="portal-demo-warning">Paper trading only. This action opens a simulated position; no broker order is sent.</div><button disabled={busy||state?.account.trading_paused||!quotes.get(symbol)?.execution_available} className="portal-button primary full" onClick={()=>void place()}>{busy?"Submitting…":"Place "+side+" paper order"}</button><Link href={"/terminal/?symbol="+symbol} className="portal-modal-terminal-link">Open full order ticket <ArrowUpRight size={12}/></Link></div></div>}
   </div>;
 }
 
@@ -329,7 +329,7 @@ export function SmartToolsSuite(){
 
 function CurrencyConverter(){
   const symbols=["EURUSD","GBPUSD","USDJPY","USDCHF","USDCAD","AUDUSD","NZDUSD","USDINR","USDHKD","USDSEK","USDNOK","USDMXN"];
-  const {quotes,state,refreshing,refresh,error}=useDemoState(symbols);
+  const {quotes,state,refreshing,refresh,error}=useTradingState(symbols);
   const [from,setFrom]=useState("USD"),[to,setTo]=useState("INR"),[amount,setAmount]=useState("100");
   const currencies=["USD","EUR","GBP","JPY","CHF","CAD","AUD","NZD","INR","HKD","SEK","NOK","MXN"];
   const convertToUsd=(currency:string):number|null=>{

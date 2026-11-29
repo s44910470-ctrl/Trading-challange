@@ -682,3 +682,26 @@ html:has(.marketing-site),body:has(.marketing-site){height:auto;min-height:100%;
  .platform-card-graphic{grid-template-columns:35px 1fr 65px;height:175px;padding:5px;gap:4px}
  .contact-grid h2{font-size:36px}
 }
+
+
+/* Partner programme page */
+.partner-tier-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.partner-tier-card{position:relative;min-height:190px;padding:19px;border:1px solid #2c3a50;border-radius:8px;background:linear-gradient(145deg,#131d2c,#0d1420)}
+.partner-tier-number{position:absolute;top:15px;right:16px;color:#697a92;font-size:8px;font-weight:800}
+.partner-tier-card h3{margin:0 0 18px;font-family:'Space Grotesk',sans-serif;font-size:16px}
+.partner-rate{display:flex;align-items:baseline;gap:9px;padding:10px 0;border-top:1px solid #2b384b}
+.partner-rate b{font-family:'Space Grotesk',sans-serif;font-size:25px;color:#c1afff}
+.partner-rate small{color:#8a9ab0;font-size:8px}
+.partner-rate.secondary b{font-size:17px;color:#97a7be}
+.partner-tier-meta{display:flex;justify-content:space-between;gap:8px;padding-top:10px;border-top:1px solid #2b384b}
+.partner-tier-meta span{display:grid;gap:4px;color:#7f8da2;font-size:7px}
+.partner-tier-meta b{color:#d3dbe6;font-size:9px}
+.partner-steps{max-width:850px}
+.partner-step-list{display:grid;gap:0;margin:24px 0}
+.partner-step-list>div{display:grid;grid-template-columns:40px 190px 1fr;align-items:center;gap:15px;padding:16px 0;border-bottom:1px solid #2b3749}
+.partner-step-list>div>span{color:#a58cf5;font-size:10px;font-weight:800}
+.partner-step-list b{font-size:11px}
+.partner-step-list p{margin:0;color:#8d9aae;font-size:9px;line-height:1.6}
+.zt-brand{text-decoration:none;color:inherit}
+@media(max-width:800px){.partner-tier-grid{grid-template-columns:repeat(2,1fr)}.partner-step-list>div{grid-template-columns:32px 1fr}.partner-step-list p{grid-column:2}}
+@media(max-width:520px){.partner-tier-grid{grid-template-columns:1fr}.partner-tier-card{min-height:unset}}

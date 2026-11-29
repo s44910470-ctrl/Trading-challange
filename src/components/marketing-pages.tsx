@@ -1,16 +1,16 @@
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, BarChart3, BellRing, CalendarDays, Check, ChevronRight, Globe2, LayoutGrid, LineChart, Menu, ShieldCheck, Smartphone, Sparkles, TrendingUp, Wallet, Zap } from "lucide-react";
 import type { ReactNode } from "react";
+import { MarketExplorer, MarketPulseRail, SmartToolsSuite, LearningHub, DemoDashboard } from "@/components/zuperior-portal";
 
 const nav=[
   {label:"Trading",href:"/terminal/"},
+  {label:"Dashboard",href:"/dashboard/"},
   {label:"Markets",href:"/markets/"},
   {label:"Platforms",href:"/platforms/"},
   {label:"Tools",href:"/tools/"},
-  {label:"Economic Calendar",href:"/tools/economic-calendar/"},
+  {label:"Academy",href:"/academy/"},
   {label:"Partners",href:"/partners/"},
-  {label:"Why Zuperior",href:"/why-zuperior/"},
-  {label:"Contact",href:"/contact/"},
 ];
 export function MarketingShell({children,active}:{children:ReactNode;active?:string}){
   return <div className="marketing-site">
@@ -23,7 +23,7 @@ export function MarketingShell({children,active}:{children:ReactNode;active?:str
         {nav.map(n=><Link key={n.href} href={n.href} className={active===n.label?"active":""}>{n.label}</Link>)}
       </nav>
       <div className="marketing-header-actions">
-        <Link href="/demo-trading/" className="header-secondary">Demo Account</Link>
+        <Link href="/demo-trading/" className="header-secondary">Demo Account</Link><Link href="/contact/" className="header-secondary">Contact</Link>
         <Link href="/terminal/" className="header-cta">Open Terminal <ArrowUpRight size={14}/></Link>
       </div>
       <details className="marketing-mobile-menu">
@@ -66,68 +66,74 @@ function SectionHeading({eyebrow,title,body}:{eyebrow:string;title:ReactNode;bod
 
 export function HomePage(){
   return <MarketingShell active="Trading">
-    <main>
-      <section className="home-hero">
-        <div className="marketing-container home-hero-grid">
-          <div className="home-hero-copy"><Eyebrow>YOUR MARKETS. YOUR EDGE.</Eyebrow><h1>Think Superior.<br/><em>Trade Zuperior.</em></h1><p>One trading experience for global markets, powerful charting and smarter risk control. Start with a demo account and explore the terminal with virtual funds.</p>
-            <div className="hero-actions"><Link href="/terminal/" className="header-cta large">Start Demo Trading <ArrowUpRight size={16}/></Link><Link href="/markets/" className="hero-text-link">Explore the markets <ArrowRight size={15}/></Link></div>
-            <div className="home-proof"><span><Check size={14}/> Virtual $10,000 demo balance</span><span><Check size={14}/> 100+ market instruments</span><span><Check size={14}/> No real funds required</span></div>
+    <main className="premium-home">
+      <section className="premium-hero">
+        <div className="marketing-container premium-hero-grid">
+          <div className="premium-hero-copy">
+            <span className="premium-kicker"><i/> THE NEXT-GENERATION TRADING WORKSPACE</span>
+            <h1>See the market.<br/><em>Own your process.</em></h1>
+            <p>Research global instruments, chart with precision and manage every virtual position from one focused trading environment.</p>
+            <div className="premium-hero-actions"><Link href="/demo-trading/" className="header-cta large">Start with $10,000 demo <ArrowUpRight size={16}/></Link><Link href="/terminal/" className="premium-secondary-link">Explore the terminal <ArrowRight size={15}/></Link></div>
+            <div className="premium-proof-row"><span><Check size={14}/> 123 market instruments</span><span><Check size={14}/> TradingView-powered charts</span><span><Check size={14}/> Virtual funds only</span></div>
           </div>
-          <div className="home-terminal-preview">
-            <div className="preview-top"><div><i className="preview-live"/> ZUPERIOR WEB TERMINAL</div><span>DEMO · USD</span></div>
-            <div className="preview-account"><div><small>ACCOUNT EQUITY</small><b>$10,000.00</b><em>+0.00% <span>DEMO FUNDS</span></em></div><div className="preview-account-icon"><Wallet size={23}/></div></div>
-            <div className="preview-chart-title"><div><b>XAUUSD</b><small>Gold / US Dollar</small></div><span>1H <ChevronRight size={12}/></span></div>
-            <div className="preview-chart">
-              <div className="preview-chart-lines"/>
-              <div className="preview-chart-candles">{Array.from({length:32},(_,i)=><i key={i} className={i%5===1||i%7===0?"down":""} style={{height:(17+((i*29)%57))+"%",marginBottom:((i*13)%12)+"%"}}/>)}</div>
-              <div className="preview-price-line"><span>2,653.90</span></div>
+          <div className="premium-hero-visual">
+            <div className="hero-dashboard-window">
+              <div className="hero-window-header"><div><i/><i/><i/></div><span>ZUPERIOR / PORTFOLIO OVERVIEW</span><b>DEMO ENVIRONMENT</b></div>
+              <div className="hero-window-content">
+                <div className="hero-window-balance"><div><small>ACCOUNT EQUITY</small><b>$10,000.00</b><span><i/> VIRTUAL ACCOUNT · USD</span></div><div className="hero-window-icon"><Zap size={21}/></div></div>
+                <div className="hero-window-chart">
+                  <div className="hero-chart-copy"><span>PORTFOLIO OVERVIEW</span><b>Performance at a glance</b></div>
+                  <svg viewBox="0 0 540 180" preserveAspectRatio="none" aria-label="Illustrative portfolio chart">
+                    <defs><linearGradient id="premium-chart-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#a78cf2" stopOpacity=".34"/><stop offset="1" stopColor="#a78cf2" stopOpacity="0"/></linearGradient></defs>
+                    {[35,75,115,155].map(y=><line key={y} x1="0" x2="540" y1={y} y2={y} stroke="#98a2bf" strokeOpacity=".13" strokeDasharray="3 6"/>)}
+                    <path d="M0 142 C30 135 34 120 62 128 S101 141 124 106 S167 90 185 108 S221 119 242 91 S280 50 302 67 S341 95 362 73 S394 85 417 55 S454 37 476 43 S513 21 540 16 L540 180 L0 180Z" fill="url(#premium-chart-fill)"/>
+                    <path d="M0 142 C30 135 34 120 62 128 S101 141 124 106 S167 90 185 108 S221 119 242 91 S280 50 302 67 S341 95 362 73 S394 85 417 55 S454 37 476 43 S513 21 540 16" fill="none" stroke="#b59bf8" strokeWidth="3" strokeLinecap="round"/>
+                    <circle cx="540" cy="16" r="5" fill="#d6c8ff" stroke="#a78cf2" strokeWidth="3"/>
+                  </svg>
+                  <div className="hero-chart-axis"><span>SESSION OPEN</span><span>MARKET CLOSE</span></div>
+                </div>
+                <div className="hero-window-metrics"><div><small>OPEN POSITIONS</small><b>0</b></div><div><small>FREE MARGIN</small><b>$10,000.00</b></div><div><small>RISK STATUS</small><b className="hero-risk-ok"><i/> READY</b></div></div>
+                <div className="hero-window-bottom"><span><i/> DEMO SESSION CONNECTED</span><Link href="/dashboard/">Open workspace <ArrowUpRight size={12}/></Link></div>
+              </div>
             </div>
-            <div className="preview-quotes"><div><small>SELL</small><b className="sell">2,653.72</b></div><div><small>BUY</small><b className="buy">2,654.08</b></div></div>
-            <div className="preview-footer"><span><i/> Market data is indicative</span><span>TradingView Charts</span></div>
-            <div className="preview-orbit orbit-one"/><div className="preview-orbit orbit-two"/>
+            <div className="hero-floating-card"><span>THE CONTROL ROOM</span><b>Research → Plan → Review</b><small>One connected workflow</small></div>
+            <div className="hero-orbit hero-orbit-a"/><div className="hero-orbit hero-orbit-b"/>
           </div>
         </div>
-        <div className="hero-bottom-line"><span>FOREX</span><span>INDICES</span><span>STOCKS</span><span>COMMODITIES</span><span>CRYPTO</span></div>
+        <div className="premium-hero-backdrop"/>
       </section>
 
-      <section className="home-account-section section-pad">
-        <div className="marketing-container account-grid">
-          <div><Eyebrow>CHOOSE YOUR ACCOUNT</Eyebrow><h2>Start with a demo.<br/><em>Build with confidence.</em></h2><p>Explore the terminal with virtual funds, practise order placement and review your trading decisions without risking real money.</p><Link href="/demo-trading/" className="inline-arrow">Explore Demo Account <ArrowRight size={15}/></Link></div>
-          <div className="demo-account-card"><div className="demo-card-top"><span>RECOMMENDED TO EXPLORE</span><span className="demo-card-mark"><Zap size={16}/></span></div><h3>Demo Account</h3><div className="demo-balance"><b>$10,000</b><span>virtual starting balance</span></div><div className="demo-card-list"><span><Check size={14}/> Virtual balance, no deposit</span><span><Check size={14}/> Forex, indices, stocks and commodities</span><span><Check size={14}/> Market and pending order practice</span><span><Check size={14}/> TradingView chart workspace</span></div><Link href="/terminal/" className="header-cta large full">Open Demo Terminal <ArrowUpRight size={15}/></Link><small>Simulated environment only. No live execution.</small></div>
-        </div>
-      </section>
+      <div className="premium-market-strip"><div className="marketing-container"><MarketPulseRail/></div></div>
 
-      <section className="section-pad markets-preview-section">
-        <div className="marketing-container"><SectionHeading eyebrow="GLOBAL MARKETS" title={<>One place. <em>100+ instruments.</em></>} body="Browse a broad selection of Forex pairs, stocks, indices, commodities and digital assets from one market watch."/ >
-          <div className="market-category-grid">
-            <FeatureCard icon={Globe2} title="Forex" body="Major, minor and cross currency pairs from global markets." href="/markets/"/>
-            <FeatureCard icon={TrendingUp} title="Stocks" body="Explore leading companies and stock-market instruments." href="/markets/"/>
-            <FeatureCard icon={BarChart3} title="Indices" body="Follow major benchmark indices and regional markets." href="/markets/"/>
-            <FeatureCard icon={Sparkles} title="Commodities & Crypto" body="Gold, silver, energy, agricultural products and crypto assets." href="/markets/"/>
+      <section className="premium-section premium-value-section">
+        <div className="marketing-container">
+          <div className="premium-section-heading"><span className="portal-eyebrow">A BETTER WAY TO TRADE</span><h2>One workspace.<br/><em>Every decision connected.</em></h2><p>Go from scanning instruments to analysing charts, placing a demo order and reviewing your process—without juggling disconnected tools.</p></div>
+          <div className="premium-bento-grid">
+            <Link href="/dashboard/" className="premium-bento-card bento-dashboard"><div className="premium-bento-top"><span>01 / CONTROL CENTRE</span><Wallet size={18}/></div><h3>Your trading<br/><em>dashboard.</em></h3><p>Track virtual equity, free margin, open exposure and recent activity in one clean overview.</p><div className="bento-dashboard-preview"><div><small>DEMO EQUITY</small><b>$10,000.00</b></div><div className="bento-mini-chart"><i/><i/><i/><i/><i/><i/><i/><i/><i/><i/><i/><i/></div></div><span className="premium-bento-link">Open dashboard <ArrowUpRight size={14}/></span></Link>
+            <Link href="/terminal/" className="premium-bento-card bento-terminal"><div className="premium-bento-top"><span>02 / PRO TERMINAL</span><LineChart size={18}/></div><h3>Analyse with<br/><em>more context.</em></h3><p>Multi-chart layouts, searchable markets and a compact order ticket built for focus.</p><div className="bento-chart-art"><div className="bento-candles">{Array.from({length:23},(_,i)=><i key={i} className={i%4===1?"down":""} style={{height:(19+((i*23)%65))+"%"}}/>)}</div><span>EURUSD · 1H</span></div><span className="premium-bento-link">Enter terminal <ArrowUpRight size={14}/></span></Link>
+            <Link href="/dashboard/performance/" className="premium-bento-card bento-journal"><div className="premium-bento-top"><span>03 / PERFORMANCE</span><Activity size={18}/></div><h3>Learn from<br/><em>every position.</em></h3><p>Measure wins, losses, realised P/L and your equity progression with a trade journal.</p><div className="bento-journal-preview"><span>WIN RATE</span><b>—</b><small>Build your own history</small></div><span className="premium-bento-link">Review performance <ArrowUpRight size={14}/></span></Link>
+            <Link href="/tools/" className="premium-bento-card bento-tools"><div className="premium-bento-top"><span>04 / SMART TOOLS</span><SlidersHorizontal size={18}/></div><h3>Calculate before<br/><em>you commit.</em></h3><p>Position sizing, risk planning, currency conversion and third-party technical context.</p><div className="bento-tool-pills"><span>Risk</span><span>FX rates</span><span>Technical view</span></div><span className="premium-bento-link">Explore tools <ArrowUpRight size={14}/></span></Link>
           </div>
-          <div className="section-end-link"><Link href="/markets/" className="inline-arrow">View all markets <ArrowRight size={15}/></Link></div>
         </div>
       </section>
 
-      <section className="home-platform-section section-pad">
-        <div className="marketing-container platform-showcase">
-          <div className="platform-showcase-copy"><Eyebrow>BUILT FOR MODERN TRADERS</Eyebrow><h2>Chart. Analyse.<br/><em>Execute with control.</em></h2><p>Bring TradingView charting, market watch, order management and account metrics into a single demo trading workspace.</p><div className="showcase-points"><span><LayoutGrid size={16}/> Multi-chart layouts up to 8 panels</span><span><BellRing size={16}/> Price alerts and position management</span><span><ShieldCheck size={16}/> One-tap Kill Switch</span></div><Link href="/terminal/" className="header-cta large">Explore Web Terminal <ArrowUpRight size={15}/></Link></div>
-          <div className="platform-showcase-visual"><div className="showcase-monitor"><div className="monitor-bar"><span/><span/><span/><b>EURUSD · 1H</b></div><div className="monitor-chart"><div className="monitor-grid"/><svg viewBox="0 0 520 255" preserveAspectRatio="none"><path d="M0 205 C30 197 40 160 66 176 S108 199 127 156 S166 140 183 162 S220 105 246 127 S288 170 309 130 S346 95 366 114 S401 84 420 92 S465 41 520 30" fill="none" stroke="#9e83f0" strokeWidth="3"/><path d="M0 205 C30 197 40 160 66 176 S108 199 127 156 S166 140 183 162 S220 105 246 127 S288 170 309 130 S346 95 366 114 S401 84 420 92 S465 41 520 30 L520 255 L0 255Z" fill="url(#area)" opacity=".22"/><defs><linearGradient id="area" x1="0" x2="0" y1="0" y2="1"><stop stopColor="#9578eb"/><stop offset="1" stopColor="#9578eb" stopOpacity="0"/></linearGradient></defs></svg></div><div className="monitor-bottom"><span>WATCHLIST</span><span>POSITIONS</span><span>ORDERS</span><span>ALERTS</span></div></div><div className="showcase-floating"><span>DEMO EQUITY</span><b>$10,000.00</b><em>Virtual account</em></div></div>
+      <section className="premium-section premium-markets-section">
+        <div className="marketing-container">
+          <div className="premium-heading-row"><div><span className="portal-eyebrow">GLOBAL MARKET ACCESS</span><h2>One search.<br/><em>123 ways to explore.</em></h2><p>Discover Forex, stocks, indices, commodities and crypto through a single searchable market catalogue.</p></div><Link href="/markets/" className="header-cta">Explore all instruments <ArrowUpRight size={14}/></Link></div>
+          <MarketExplorer/>
         </div>
       </section>
 
-      <section className="section-pad tools-preview-section"><div className="marketing-container"><SectionHeading eyebrow="ZUPERIOR SMART TOOLS" title={<>Plan your trade.<br/><em>Manage your risk.</em></>} body="Access the practical tools traders use to calculate position sizes, understand potential outcomes and stay aware of market-moving events."/ >
-        <div className="tools-grid"><FeatureCard icon={BarChart3} title="Trading Calculator" body="Estimate pip value, margin and potential profit or loss before a demo order." href="/tools/"/><FeatureCard icon={ShieldCheck} title="Risk Management" body="Calculate position size from account equity, risk percentage and stop distance." href="/tools/"/><FeatureCard icon={CalendarDays} title="Economic Calendar" body="Follow scheduled events and announcements using a TradingView calendar." href="/tools/economic-calendar/"/></div>
-      </div></section>
+      <section className="premium-section premium-tools-section">
+        <div className="marketing-container premium-tools-grid">
+          <div className="premium-tools-copy"><span className="portal-eyebrow">THE ZUPERIOR EDGE</span><h2>Better preparation.<br/><em>Clearer decisions.</em></h2><p>Use practical calculators, currency references and independent market context to understand the numbers before opening a demo position.</p><div className="premium-tool-list"><span><Check size={14}/> Risk sizing from equity and stop distance</span><span><Check size={14}/> Indicative FX conversion through USD</span><span><Check size={14}/> TradingView technical and news embeds</span></div><Link href="/tools/" className="header-cta large">Open smart tools <ArrowUpRight size={15}/></Link></div>
+          <div className="premium-tools-cards"><Link href="/tools/" className="premium-tool-card"><span><Gauge size={18}/></span><b>Risk calculator</b><small>Set your risk before the order.</small><ArrowUpRight size={14}/></Link><Link href="/tools/" className="premium-tool-card"><span><RefreshCw size={18}/></span><b>Currency converter</b><small>Reference indicative FX rates.</small><ArrowUpRight size={14}/></Link><Link href="/tools/economic-calendar/" className="premium-tool-card"><span><Clock size={18}/></span><b>Economic calendar</b><small>Follow scheduled market events.</small><ArrowUpRight size={14}/></Link><Link href="/tools/" className="premium-tool-card"><span><Activity size={18}/></span><b>Technical snapshot</b><small>Inspect third-party chart studies.</small><ArrowUpRight size={14}/></Link></div>
+        </div>
+      </section>
 
-      <section className="home-killswitch-section"><div className="marketing-container kill-feature"><div className="kill-feature-icon"><ShieldCheck size={30}/></div><div><Eyebrow>DISCIPLINE BUILT IN</Eyebrow><h2>One tap to <em>pause trading.</em></h2><p>The Kill Switch pauses new demo orders when you need to step back. Existing open positions remain visible so you can manage them.</p></div><Link href="/terminal/" className="inline-arrow">Try Kill Switch <ArrowRight size={15}/></Link></div></section>
+      <section className="premium-section premium-learn-section"><div className="marketing-container premium-learn-grid"><div className="premium-learn-art"><div className="learn-art-ring"/><div className="learn-art-number">01—05</div><BookOpen size={42}/><span>LEARN WITH STRUCTURE</span></div><div><span className="portal-eyebrow">THE LEARNING HUB</span><h2>Understand the market.<br/><em>Respect the risk.</em></h2><p>Short, practical lessons cover market structure, candlesticks, order types, position sizing and trade review. Test your understanding as you go.</p><Link href="/academy/" className="header-cta large">Explore the learning hub <ArrowUpRight size={15}/></Link></div></div></section>
 
-      <section className="section-pad home-faq-section"><div className="marketing-container faq-layout"><SectionHeading eyebrow="QUESTIONS" title={<>A clearer way<br/><em>to get started.</em></>}/><div className="faq-list">
-        <details><summary>Is this a live brokerage account?<ChevronRight size={16}/></summary><p>No. This project is a demo-only trading experience. Balances, orders and profit/loss are virtual and cannot be deposited or withdrawn.</p></details>
-        <details><summary>What markets are available?<ChevronRight size={16}/></summary><p>The market catalogue includes Forex, stocks, indices, commodities and crypto instruments. Quote availability depends on the external data source.</p></details>
-        <details><summary>Can I use TradingView charts?<ChevronRight size={16}/></summary><p>Yes. The web terminal uses embedded TradingView charts for visual market analysis.</p></details>
-        <details><summary>Can I trade from my phone?<ChevronRight size={16}/></summary><p>The terminal layout adapts to mobile screens, with a compact order ticket and mobile navigation.</p></details>
-      </div></div></section>
+      <section className="premium-final-cta"><div className="marketing-container"><div><span className="portal-eyebrow">READY WHEN YOU ARE</span><h2>Make your next step<br/><em>a more informed one.</em></h2><p>Start in the virtual environment. Explore the terminal, practise with $10,000 in demo funds and review your own decisions.</p></div><div><Link href="/demo-trading/" className="header-cta large">Create your demo workspace <ArrowUpRight size={15}/></Link><small>No real funds. No broker execution. Virtual practice only.</small></div></div></section>
     </main>
   </MarketingShell>;
 }

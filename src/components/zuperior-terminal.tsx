@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import {
   Activity, BarChart3, Bell, Check, ChevronDown, ChevronLeft, ChevronRight,
   CircleHelp, Clock, Crosshair, Grid2X2, Heart, Info, LayoutGrid, Maximize2,
@@ -147,6 +148,8 @@ export default function ZuperiorTerminal(){
     if(initiated.current)return;
     initiated.current=true;
     try{
+      const requestedSymbol=new URLSearchParams(window.location.search).get("symbol")?.toUpperCase();
+      if(requestedSymbol)setSelectedSymbol(requestedSymbol);
       let session=window.localStorage.getItem("zuperior-demo-session")||"";
       if(session.length<32){
         session=window.crypto.randomUUID().replace(/-/g,"")+window.crypto.randomUUID().replace(/-/g,"");
@@ -171,7 +174,9 @@ export default function ZuperiorTerminal(){
   useEffect(()=>{
     if(!state)return;
     const p=state.preferences;
-    if(p.active_symbol&&state.instruments.some(i=>i.symbol===p.active_symbol))setSelectedSymbol(p.active_symbol);
+    const requestedSymbol=typeof window!=="undefined"?new URLSearchParams(window.location.search).get("symbol")?.toUpperCase():null;
+    if(requestedSymbol&&state.instruments.some(i=>i.symbol===requestedSymbol))setSelectedSymbol(requestedSymbol);
+    else if(p.active_symbol&&state.instruments.some(i=>i.symbol===p.active_symbol))setSelectedSymbol(p.active_symbol);
     if(TIMEFRAMES.includes(p.timeframe))setTimeframe(p.timeframe);
     if([1,2,4,8].includes(p.chart_layout))setLayout(p.chart_layout);
     if(p.chart_slots?.length)setChartSlots(p.chart_slots);
@@ -269,10 +274,10 @@ export default function ZuperiorTerminal(){
 
   return <main className="zuperior-terminal">
     <header className="zt-topbar">
-      <div className="zt-brand">
+      <Link href="/" className="zt-brand" aria-label="Back to Zuperior home">
         <div className="zt-brand-mark"><Zap size={19} fill="currentColor"/></div>
         <div className="zt-brand-text"><b>ZUPERIOR</b><span>TRADING TERMINAL</span></div>
-      </div>
+      </Link>
       <button className="mobile-watchlist-toggle" onClick={()=>setShowWatchlist(v=>!v)} aria-label="Open watchlist"><PanelLeft size={18}/></button>
       <div className="zt-top-search"><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search markets, symbols…"/><kbd>⌘ K</kbd></div>
       <div className="zt-top-right">

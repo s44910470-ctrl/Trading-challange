@@ -217,7 +217,7 @@ export default function Home(){
 
   if(!state)return <main className="login-screen" data-theme={theme}><div className="login-orb orb-one"/><div className="login-orb orb-two"/><div className="login-card"><div className="brand-mark"><Trophy size={24}/></div><div className="eyebrow">PRIVATE XAUUSD PAPER TRADING</div><h1>ZUPERIOR <span>ARENA</span></h1><p className="login-copy">A private 1v1 gold trading challenge. No broker. No real funds. Just your strategy.</p><div className="login-stats"><div><b>$50</b><small>Virtual balance</small></div><div><b>48H</b><small>Challenge limit</small></div><div><b>1v1</b><small>Private arena</small></div></div><form onSubmit={login} className="login-form"><label htmlFor="invite">Your private invite code</label><input id="invite" value={inputCode} onChange={e=>setInputCode(e.target.value)} placeholder="Paste your private invite code" autoComplete="off" spellCheck={false}/><button className="btn btn-primary btn-wide" disabled={busy||!inputCode.trim()}>{busy?<RefreshCw className="spin" size={17}/>:<Shield size={17}/>} Enter arena</button></form>{error&&<div className="alert error">{error}</div>}<div className="login-foot"><Shield size={13}/> Invite-only access · Virtual funds only · Private trades</div></div></main>;
 
-  return <main className="app-shell terminal-app" data-theme={theme}>
+  return <main className={cls("app-shell terminal-app",tab==="Trade"&&"trade-mode")} data-theme={theme}>
     {tab==="Trade"?<>
     <header className="arena-account-bar">
       <div className="arena-account-lockup">

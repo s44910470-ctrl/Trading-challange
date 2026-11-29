@@ -23,7 +23,7 @@ type Category="Favorites"|"Forex"|"Stocks"|"Commodities"|"Indices"|"Crypto";
 const SUPABASE_URL=(process.env.NEXT_PUBLIC_SUPABASE_URL||"").replace(/\/$/,"");
 const API_KEY=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY||process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY||"";
 const API_URL=SUPABASE_URL+"/functions/v1/zuperior-terminal";
-const TIMEFRAMES=["1m","5m","15m","30m","1h","4h","1d","1w"];
+const TIMEFRAMES=["1m","5m","15m","30m","1h","4h","1d","1w","1M"];
 const CATEGORIES:Category[]=["Favorites","Forex","Stocks","Commodities","Indices","Crypto"];
 const DEFAULT_SLOTS=["EURUSD","GBPUSD","XAUUSD","BTCUSD"];
 const TV_SYMBOLS:Record<string,string>={
@@ -55,7 +55,7 @@ async function api<T=any>(token:string,action:string,payload:Record<string,unkno
 }
 
 function TradingChart({symbol,timeframe,theme="dark",selected,onSelect}:{symbol:string;timeframe:string;theme?:"dark"|"light";selected?:boolean;onSelect?:()=>void}){
-  const interval:Record<string,string>={"1m":"1","5m":"5","15m":"15","30m":"30","1h":"60","4h":"240","1d":"D","1w":"W"};
+  const interval:Record<string,string>={"1m":"1","5m":"5","15m":"15","30m":"30","1h":"60","4h":"240","1d":"D","1w":"W","1M":"M"};
   const instrumentTV=TV_SYMBOLS[symbol]||tvSymbol(symbol);
   const src="https://www.tradingview.com/widgetembed/?symbol="+encodeURIComponent(instrumentTV)
     +"&interval="+(interval[timeframe]||"1")+"&hidesidetoolbar=0&symboledit=0&saveimage=0&toolbarbg=0b1019&studies=[]&theme="+theme

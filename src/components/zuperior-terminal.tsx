@@ -11,12 +11,12 @@ import {
 } from "lucide-react";
 
 type Instrument={symbol:string;name:string;category:string;precision:number;leverage:number;contractSize:number;quoteCurrency:string;conversionSymbol?:string;conversionInverted?:boolean};
-type Quote={symbol:string;mid:number;bid:number;ask:number;spread:number;source:string;currency:string;market_state:string;price_as_of:string;received_at:string;is_stale:boolean};
+type Quote={symbol:string;mid:number;bid:number|null;ask:number|null;spread:number|null;source:string;provider:string;data_quality:"live"|"delayed"|"closed"|"stale";currency:string;market_state:string;execution_available:boolean;price_as_of:string;received_at:string;is_stale:boolean;change_percent:number|null;day_high:number|null;day_low:number|null;volume:number|null};
 type Order={id:string;symbol:string;side:"BUY"|"SELL";order_type:"MARKET"|"LIMIT"|"STOP";status:"open"|"pending"|"closed"|"cancelled";lots:number;entry_price:number|null;trigger_price:number|null;exit_price:number|null;stop_loss:number|null;take_profit:number|null;realized_profit:number|null;floating_pnl:number|null;current_price:number|null;margin_used:number;created_at:string;opened_at:string|null;closed_at:string|null};
 type Alert={id:string;symbol:string;condition:"ABOVE"|"BELOW";target_price:number;status:"active"|"triggered"|"cancelled";created_at:string;triggered_at:string|null};
 type Account={display_name:string;currency:string;balance:number;credit:number;equity:number;free_margin:number;margin:number;margin_level:number;total_pnl:number;floating_pnl:number;trading_paused:boolean;leverage:number};
 type Preferences={watchlist_symbols:string[];active_symbol:string;timeframe:string;chart_layout:number;chart_slots:string[];order_mode:string};
-type TerminalState={account:Account;instruments:Instrument[];quotes:Quote[];orders:Order[];closed:Order[];alerts:Alert[];triggered_alert_ids:string[];preferences:Preferences;server_time:string};
+type TerminalState={account:Account;instruments:Instrument[];quotes:Quote[];orders:Order[];closed:Order[];alerts:Alert[];triggered_alert_ids:string[];preferences:Preferences;market_data:{provider:string;configured:boolean;mode:string;streaming:boolean;quotes_with_execution:number;quotes_loaded:number};server_time:string};
 type PanelTab="open"|"pending"|"closed"|"alerts";
 type Category="Favorites"|"Forex"|"Stocks"|"Commodities"|"Indices"|"Crypto";
 
@@ -46,8 +46,8 @@ const fmt=(v:number|undefined|null,d=2)=>v==null||!Number.isFinite(v)?"—":Numb
 const stamp=(s:string|null|undefined)=>s?new Date(s).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit",second:"2-digit"}):"—";
 
 async function api<T=any>(token:string,action:string,payload:Record<string,unknown>={}):Promise<T>{
-  if(!SUPABASE_URL.startsWith("https://")||!API_KEY)throw new Error("Demo backend is not configured. Check the GitHub Pages Supabase variables.");
-  const response=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"application/json","apikey":API_KEY,"x-demo-token":token},body:JSON.stringify({action,...payload}),cache:"no-store"});
+  if(!SUPABASE_URL.startsWith("https://")||!API_KEY)throw new Error("Trading workspace backend is not configured. Check the Supabase connection settings.");
+  const response=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"application/json","apikey":API_KEY,"x-zuperior-session":token},body:JSON.stringify({action,...payload}),cache:"no-store"});
   const data=await response.json().catch(()=>({error:"The server returned an invalid response."}));
   if(!response.ok)throw new Error(data.error||"Request failed ("+response.status+")");
   return data as T;
@@ -120,7 +120,7 @@ export default function ZuperiorTerminal(){
   const openOrders=(state?.orders||[]).filter(o=>o.status==="open");
   const pendingOrders=(state?.orders||[]).filter(o=>o.status==="pending");
   const totalPnl=state?.account.total_pnl||0;
-  const canTrade=Boolean(state?.account&&!state.account.trading_paused&&selectedQuote&&!selectedQuote.is_stale);
+  const canTrade=Boolean(state?.account&&!state.account.trading_paused&&selectedQuote&&!selectedQuote.is_stale&&selectedQuote.execution_available&&selectedQuote.market_state==="OPEN");
   const suggestedLots=useMemo(()=>{
     const equity=state?.account.equity||0;
     const risk=Math.max(0,Number(riskPercent)||0)/100*equity;
@@ -140,7 +140,7 @@ export default function ZuperiorTerminal(){
       setLastUpdated(new Date().toLocaleTimeString());
       setError("");
     }catch(e){
-      setError(e instanceof Error?e.message:"Could not load demo terminal");
+      setError(e instanceof Error?e.message:"Could not load the trading workspace");
     }finally{setRefreshing(false);setLoading(false);}
   },[token,selectedSymbol,favorites,chartSlots,layout]);
 
@@ -157,7 +157,7 @@ export default function ZuperiorTerminal(){
       }
       setToken(session);
     }catch{
-      setError("This browser does not allow local storage. Enable site storage to create a demo session.");
+      setError("This browser does not allow local storage. Enable site storage to create a trading session.");
       setLoading(false);
     }
   },[]);
@@ -244,11 +244,11 @@ export default function ZuperiorTerminal(){
   };
   const chooseTimeframe=(tf:string)=>{setTimeframe(tf);persistPreferences({timeframe:tf});};
   const chooseMode=(mode:"regular"|"one-click"|"risk-calculator")=>{
-    if(mode==="one-click"&&!window.confirm("Enable One-Click Trading? Each Buy/Sell click will submit a demo order immediately without a confirmation step."))return;
+    if(mode==="one-click"&&!window.confirm("Enable One-Click Paper Trading? Each Buy/Sell click will submit a simulated order immediately without a confirmation step."))return;
     setOrderMode(mode);persistPreferences({order_mode:mode});
   };
   const placeOrder=async(side:"BUY"|"SELL")=>{
-    if(!canTrade){setError(state?.account.trading_paused?"Kill Switch is active. Trading is paused.":"A fresh market quote is required before trading.");return;}
+    if(!canTrade){setError(state?.account.trading_paused?"Kill Switch is active. Trading is paused.":!state?.market_data?.configured?"Connect a licensed Twelve Data feed in Supabase before using fresh market data.":!selectedQuote?.execution_available?"This quote has no executable bid/ask. A connected broker quote feed is required for order execution.":"The market is closed or its quote is stale.");return;}
     const actualLots=orderMode==="risk-calculator"&&suggestedLots>0?suggestedLots:Number(lots);
     try{
       const data=await send("order",{
@@ -270,7 +270,7 @@ export default function ZuperiorTerminal(){
   };
   const cancelAlert=(id:string)=>{void send("cancel_alert",{alert_id:id}).then(()=>notify("Alert cancelled")).catch(()=>{});};
   const killSwitch=()=>{const next=!state?.account.trading_paused;void send("kill_switch",{paused:next}).then(()=>notify(next?"Kill Switch enabled · new orders paused":"Trading resumed")).catch(()=>{});};
-  const closeAll=()=>{if(!openOrders.length)return;if(!window.confirm("Close all "+openOrders.length+" open demo positions at the latest available indicative prices?"))return;void send("close_all").then(()=>notify("Close-all request completed")).catch(()=>{});};
+  const closeAll=()=>{if(!openOrders.length)return;if(!window.confirm("Close all "+openOrders.length+" open paper positions at the latest available provider bid/ask prices?"))return;void send("close_all").then(()=>notify("Close-all request completed")).catch(()=>{});};
 
   const activeSlots=chartSlots.slice(0,layout);
   const visibleOrders=panelTab==="open"?openOrders:panelTab==="pending"?pendingOrders:panelTab==="closed"?(state?.closed||[]):[];
@@ -282,7 +282,7 @@ export default function ZuperiorTerminal(){
     <button className="chart-panel-expand" onClick={()=>{setSelectedSymbol(symbol);setActiveChart(index);chooseLayout(1);}} aria-label="Expand chart"><Maximize2 size={13}/></button>
   </div>;
 
-  if(loading&&!state)return <main className="terminal-loading"><div className="loading-brand"><Zap size={22}/><b>ZUPERIOR</b></div><div className="loading-line"/><span>Connecting to demo terminal…</span>{error&&<p>{error}</p>}</main>;
+  if(loading&&!state)return <main className="terminal-loading"><div className="loading-brand"><Zap size={22}/><b>ZUPERIOR</b></div><div className="loading-line"/><span>Connecting to Zuperior Terminal…</span>{error&&<p>{error}</p>}</main>;
 
   return <main className="zuperior-terminal">
     <header className="zt-topbar">
@@ -295,14 +295,14 @@ export default function ZuperiorTerminal(){
       <div className="zt-top-right">
         <div className="connection-chip"><i/>{refreshing?"SYNCING":"CONNECTED"}</div>
         <button className={cls("kill-switch",state?.account.trading_paused&&"active")} onClick={killSwitch}><Shield size={15}/>{state?.account.trading_paused?"Trading paused":"Kill Switch"}</button>
-        <button className="demo-account-chip" onClick={()=>setMenuOpen(v=>!v)}><span className="demo-avatar"><Zap size={15}/></span><span><b>Demo User</b><small>DEMO · USD</small></span><ChevronDown size={14}/></button>
+        <button className="demo-account-chip" onClick={()=>setMenuOpen(v=>!v)}><span className="demo-avatar"><Zap size={15}/></span><span><b>Paper Account</b><small>PAPER · USD</small></span><ChevronDown size={14}/></button>
         <button className="mobile-menu-toggle" onClick={()=>setShowTicket(v=>!v)} aria-label="Open order ticket"><SlidersHorizontal size={18}/></button>
       </div>
     </header>
 
     {menuOpen&&<div className="account-menu">
-      <div><small>TRADING ACCOUNT</small><b>Demo User · 10000 USD</b></div>
-      <button onClick={()=>{setMenuOpen(false);if(window.confirm("Reset this demo account to $10,000 and cancel active orders?"))void send("reset_demo").then(()=>notify("Demo account reset")).catch(()=>{});}}>Reset demo account</button>
+      <div><small>ACCOUNT TYPE</small><b>Paper Account · 10000 USD</b></div>
+      <button onClick={()=>{setMenuOpen(false);if(window.confirm("Reset this paper account to $10,000 and cancel active orders?"))void send("reset_demo").then(()=>notify("Demo account reset")).catch(()=>{});}}>Reset paper account</button>
       <button onClick={()=>{setMenuOpen(false);setPanelTab("alerts");setShowBottom(true);}}>Price alerts</button>
     </div>}
 
@@ -338,7 +338,7 @@ export default function ZuperiorTerminal(){
           <div className="selected-market">
             <div className="selected-market-icon">{selectedInstrument?.symbol.slice(0,2)||"FX"}</div>
             <div><b>{selectedInstrument?.symbol||selectedSymbol}</b><small>{selectedInstrument?.name||"Select a market"} · {selectedInstrument?.category||"Market"}</small></div>
-            <span className={cls("market-status",selectedQuote?.is_stale?"delayed":"")}>{selectedQuote?.is_stale?"DELAYED":selectedQuote?"LIVE FEED":"NO QUOTE"}</span>
+            <span className={cls("market-status",selectedQuote?.is_stale?"delayed":"")}>{!state?.market_data?.configured?"PROVIDER REQUIRED":selectedQuote?.is_stale?"STALE":selectedQuote?.market_state==="CLOSED"?"MARKET CLOSED":selectedQuote?.execution_available?"BID / ASK READY":selectedQuote?"MARK PRICE ONLY":"NO QUOTE"}</span>
           </div>
           <div className="market-title-actions">
             <div className="quick-price"><small>SELL</small><b className="sell-text">{selectedQuote?fmt(selectedQuote.bid,selectedInstrument?.precision??2):"—"}</b></div>
@@ -368,7 +368,7 @@ export default function ZuperiorTerminal(){
             <TradingChart symbol={symbol} timeframe={timeframe} selected={activeChart===index} onSelect={()=>{setActiveChart(index);setSelectedSymbol(symbol);}}/>
           </div>)}
         </div>
-        <div className="chart-statusbar"><span><i className={cls("status-led",selectedQuote?.is_stale&&"stale")}/>{selectedQuote?.source||"Waiting for an indicative market quote"}</span><span>Last update {lastUpdated||"—"} · Account currency USD</span></div>
+        <div className="chart-statusbar"><span><i className={cls("status-led",(!selectedQuote||selectedQuote.is_stale)&&"stale")}/>{selectedQuote?.source||(state?.market_data?.configured?"Waiting for the provider quote":"Twelve Data key required in Supabase Edge Function secrets")}</span><span>{selectedQuote?.price_as_of?"Price as of "+stamp(selectedQuote.price_as_of):"No provider timestamp"} · Received {lastUpdated||"—"}</span></div>
       </section>
 
       <aside className={cls("order-panel",showTicket&&"mobile-open")}>
@@ -403,7 +403,7 @@ export default function ZuperiorTerminal(){
         </div>
         {orderMode==="one-click"&&<div className="one-click-warning"><Zap size={12}/> One-click is active. Price buttons submit orders immediately.</div>}
         {state?.account.trading_paused&&<div className="trading-paused-note"><Shield size={13}/> Kill Switch is active. New orders are paused.</div>}
-        <div className="ticket-footer-note">Demo trading only · No real funds or broker execution</div>
+        <div className="ticket-footer-note">{selectedQuote?.execution_available?"Paper execution · simulated fills at provider bid/ask":"Trading locked · connect licensed data and broker bid/ask"} </div>
       </aside>
     </div>
 

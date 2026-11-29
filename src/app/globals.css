@@ -1296,3 +1296,13 @@ html:has(.marketing-site),body:has(.marketing-site){height:auto;min-height:100%;
  .chart-position-chip>b{font-size:6px}
  .chart-position-chip>small{font-size:5px}
 }
+
+.calculator-instrument-row{display:grid;grid-template-columns:1fr auto;align-items:end;gap:12px;margin-top:15px}
+.calculator-instrument-row .calc-field select{height:39px;padding:0 10px;border:1px solid #334158;border-radius:5px;outline:0;background:#080f19;color:#eef2f7;font-size:9px}
+.calculator-side-switch{display:flex;gap:4px;padding:3px;border:1px solid #2d3a50;border-radius:5px;background:#080f19}
+.calculator-side-switch button{height:31px;padding:0 11px;border:1px solid transparent;border-radius:4px;background:transparent;color:#8d9aae;font-size:7px;font-weight:900;white-space:nowrap}
+.calculator-side-switch button.buy-selected{border-color:#28765e;background:#102a22;color:#70d6b1}
+.calculator-side-switch button.sell-selected{border-color:#7c424a;background:#2b171e;color:#f18d98}
+.calculator-results{grid-template-columns:repeat(2,1fr)}
+.calculator-results .result-primary{grid-column:1/-1}
+@media(max-width:520px){.calculator-instrument-row{grid-template-columns:1fr}.calculator-side-switch{width:100%}.calculator-side-switch button{flex:1}}

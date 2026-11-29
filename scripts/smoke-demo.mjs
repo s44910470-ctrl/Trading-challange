@@ -27,9 +27,9 @@ if (!Array.isArray(state.instruments) || state.instruments.length < 100) throw n
 if (!state.instruments.some(x => x.symbol === "XAUUSD")) throw new Error("XAUUSD is missing from the demo catalogue.");
 console.log("PASS: demo session, $10,000 account, and " + state.instruments.length + " instruments.");
 
-const quote = (state.quotes || []).find(q => ["XAUUSD", "EURUSD"].includes(q.symbol) && !q.is_stale && Number(q.ask) > Number(q.bid));
+const quote = (state.quotes || []).find(q => ["BTCUSD", "XAUUSD", "EURUSD"].includes(q.symbol) && !q.is_stale && Number(q.ask) > Number(q.bid));
 if (!quote) {
-  console.warn("WARN: market provider did not return a fresh XAUUSD/EURUSD quote; order/close test skipped.");
+  console.warn("WARN: no fresh executable BTCUSD/XAUUSD/EURUSD quote was returned; order/close test skipped.");
   process.exit(0);
 }
 const placed = await call("order", {

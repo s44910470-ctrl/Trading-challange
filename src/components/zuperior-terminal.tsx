@@ -85,7 +85,7 @@ export default function ZuperiorTerminal(){
   const [stopLoss,setStopLoss]=useState("");
   const [takeProfit,setTakeProfit]=useState("");
   const [riskPercent,setRiskPercent]=useState("1");
-  const [riskDistance,setRiskDistance]=useState("10");
+  const [riskDistance,setRiskDistance]=useState("0.001");
   const [panelTab,setPanelTab]=useState<PanelTab>("open");
   const [alertSymbol,setAlertSymbol]=useState("EURUSD");
   const [alertPrice,setAlertPrice]=useState("");
@@ -170,6 +170,18 @@ export default function ZuperiorTerminal(){
     timer.current=window.setInterval(()=>void refreshRef.current?.(token),15000);
     return()=>{if(timer.current!==null)window.clearInterval(timer.current);};
   },[token]);
+
+  useEffect(()=>{
+    const category=state?.instruments.find(i=>i.symbol===selectedSymbol)?.category;
+    if(selectedSymbol==="XAUUSD")setRiskDistance("10");
+    else if(selectedSymbol==="XAGUSD")setRiskDistance("0.10");
+    else if(selectedSymbol.endsWith("JPY"))setRiskDistance("0.10");
+    else if(category==="Forex")setRiskDistance("0.001");
+    else if(category==="Crypto")setRiskDistance("500");
+    else setRiskDistance("50");
+  // Keep the calculator distance in the selected instrument's quoted price units.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[selectedSymbol,Boolean(state?.instruments.length)]);
 
   useEffect(()=>{
     if(!state)return;
@@ -381,7 +393,7 @@ export default function ZuperiorTerminal(){
         </div>
         {orderMode==="risk-calculator"&&<div className="risk-calculator-box">
           <div className="risk-calc-title"><Shield size={14}/> RISK CALCULATOR</div>
-          <div className="risk-calc-fields"><label>Risk %<input type="number" min="0.1" max="10" step="0.1" value={riskPercent} onChange={e=>setRiskPercent(e.target.value)}/></label><label>SL distance<input type="number" min="0.01" step="any" value={riskDistance} onChange={e=>setRiskDistance(e.target.value)}/></label></div>
+          <div className="risk-calc-fields"><label>Risk %<input type="number" min="0.1" max="10" step="0.1" value={riskPercent} onChange={e=>setRiskPercent(e.target.value)}/></label><label>SL distance (price units)<input type="number" min="0.00001" step="any" value={riskDistance} onChange={e=>setRiskDistance(e.target.value)}/></label></div>
           <div className="risk-suggestion"><span>Suggested volume</span><b>{fmt(suggestedLots,2)} lots</b></div>
         </div>}
         <div className="ticket-info-grid"><div><small>EST. MARGIN</small><b>{selectedQuote&&selectedInstrument&&selectedUsdConversion!=null?money(selectedQuote.mid*selectedInstrument.contractSize*Number(orderMode==="risk-calculator"?suggestedLots:lots||0)*selectedUsdConversion/selectedInstrument.leverage):"—"}</b></div><div><small>FREE MARGIN</small><b>{money(state?.account.free_margin)}</b></div></div>

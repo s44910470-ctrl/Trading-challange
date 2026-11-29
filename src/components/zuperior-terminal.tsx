@@ -9,7 +9,7 @@ import {
   ChartCandlestick, ArrowDownRight, ArrowUpRight, Volume2
 } from "lucide-react";
 
-type Instrument={symbol:string;name:string;category:string;precision:number;leverage:number;contractSize:number};
+type Instrument={symbol:string;name:string;category:string;precision:number;leverage:number;contractSize:number;quoteCurrency:string;conversionSymbol?:string;conversionInverted?:boolean};
 type Quote={symbol:string;mid:number;bid:number;ask:number;spread:number;source:string;currency:string;market_state:string;price_as_of:string;received_at:string;is_stale:boolean};
 type Order={id:string;symbol:string;side:"BUY"|"SELL";order_type:"MARKET"|"LIMIT"|"STOP";status:"open"|"pending"|"closed"|"cancelled";lots:number;entry_price:number|null;trigger_price:number|null;exit_price:number|null;stop_loss:number|null;take_profit:number|null;realized_profit:number|null;floating_pnl:number|null;current_price:number|null;margin_used:number;created_at:string;opened_at:string|null;closed_at:string|null};
 type Alert={id:string;symbol:string;condition:"ABOVE"|"BELOW";target_price:number;status:"active"|"triggered"|"cancelled";created_at:string;triggered_at:string|null};
@@ -102,6 +102,12 @@ export default function ZuperiorTerminal(){
   const selectedInstrument=useMemo(()=>state?.instruments.find(i=>i.symbol===selectedSymbol)||null,[state?.instruments,selectedSymbol]);
   const quoteMap=useMemo(()=>new Map((state?.quotes||[]).map(q=>[q.symbol,q])),[state?.quotes]);
   const selectedQuote=quoteMap.get(selectedSymbol)||null;
+  const selectedUsdConversion=useMemo(()=>{
+    if(!selectedInstrument?.conversionSymbol)return 1;
+    const q=quoteMap.get(selectedInstrument.conversionSymbol);
+    if(!q||q.is_stale||q.mid<=0)return null;
+    return selectedInstrument.conversionInverted?1/q.mid:q.mid;
+  },[selectedInstrument,quoteMap]);
   const favorites=state?.preferences?.watchlist_symbols||[];
   const filteredInstruments=useMemo(()=>{
     const q=query.trim().toLowerCase();
@@ -119,9 +125,9 @@ export default function ZuperiorTerminal(){
     const risk=Math.max(0,Number(riskPercent)||0)/100*equity;
     const distance=Math.max(0,Number(riskDistance)||0);
     const contract=selectedInstrument?.contractSize??(selectedInstrument?.category==="Forex"?100000:selectedSymbol==="XAUUSD"?100:selectedSymbol==="XAGUSD"?5000:1);
-    if(!distance||!contract)return 0;
-    return Math.min(100,Math.max(0,Number((risk/(distance*contract)).toFixed(2))));
-  },[state?.account.equity,riskPercent,riskDistance,selectedInstrument,selectedSymbol]);
+    if(!distance||!contract||selectedUsdConversion==null)return 0;
+    return Math.min(100,Math.max(0,Number((risk/(distance*contract*selectedUsdConversion)).toFixed(2))));
+  },[state?.account.equity,riskPercent,riskDistance,selectedInstrument,selectedSymbol,selectedUsdConversion]);
 
   const refresh=useCallback(async(currentToken=token, symbols?:string[])=>{
     if(!currentToken)return;
@@ -366,7 +372,7 @@ export default function ZuperiorTerminal(){
           <div className="risk-calc-fields"><label>Risk %<input type="number" min="0.1" max="10" step="0.1" value={riskPercent} onChange={e=>setRiskPercent(e.target.value)}/></label><label>SL distance<input type="number" min="0.01" step="any" value={riskDistance} onChange={e=>setRiskDistance(e.target.value)}/></label></div>
           <div className="risk-suggestion"><span>Suggested volume</span><b>{fmt(suggestedLots,2)} lots</b></div>
         </div>}
-        <div className="ticket-info-grid"><div><small>EST. MARGIN</small><b>{selectedQuote&&selectedInstrument?money(selectedQuote.mid*selectedInstrument.contractSize*Number(orderMode==="risk-calculator"?suggestedLots:lots||0)/selectedInstrument.leverage):"—"}</b></div><div><small>FREE MARGIN</small><b>{money(state?.account.free_margin)}</b></div></div>
+        <div className="ticket-info-grid"><div><small>EST. MARGIN</small><b>{selectedQuote&&selectedInstrument&&selectedUsdConversion!=null?money(selectedQuote.mid*selectedInstrument.contractSize*Number(orderMode==="risk-calculator"?suggestedLots:lots||0)*selectedUsdConversion/selectedInstrument.leverage):"—"}</b></div><div><small>FREE MARGIN</small><b>{money(state?.account.free_margin)}</b></div></div>
         <div className="ticket-actions">
           <button className="ticket-sell" disabled={!canTrade||(orderMode==="risk-calculator"?suggestedLots<0.01:(!Number.isFinite(Number(lots))||Number(lots)<0.01||Number(lots)>100))} onClick={()=>void placeOrder("SELL")}><span>Sell</span><b>{selectedQuote?fmt(selectedQuote.bid,selectedInstrument?.precision??2):"—"}</b></button>
           <button className="ticket-buy" disabled={!canTrade||(orderMode==="risk-calculator"?suggestedLots<0.01:(!Number.isFinite(Number(lots))||Number(lots)<0.01||Number(lots)>100))} onClick={()=>void placeOrder("BUY")}><span>Buy</span><b>{selectedQuote?fmt(selectedQuote.ask,selectedInstrument?.precision??2):"—"}</b></button>

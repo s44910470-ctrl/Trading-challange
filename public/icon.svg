@@ -1,6 +1,23 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Zuperior">
-  <rect width="512" height="512" rx="116" fill="#080b11"/>
-  <rect x="28" y="28" width="456" height="456" rx="96" fill="#111a28" stroke="#303d53" stroke-width="8"/>
-  <path d="M142 135h228L150 363h222" fill="none" stroke="#a98af7" stroke-width="52" stroke-linecap="square" stroke-linejoin="bevel"/>
-  <path d="M142 135h228" stroke="#e4eaf4" stroke-width="15" opacity=".45"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Zuperior Trading Workspace">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#151d2d"/>
+      <stop offset="1" stop-color="#070a11"/>
+    </linearGradient>
+    <linearGradient id="violet" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#d2c4ff"/>
+      <stop offset=".52" stop-color="#a58bf4"/>
+      <stop offset="1" stop-color="#7055c2"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="118" fill="url(#bg)"/>
+  <rect x="24" y="24" width="464" height="464" rx="96" fill="none" stroke="#35415b" stroke-width="5"/>
+  <path d="M112 126h288L112 386h288" fill="none" stroke="url(#violet)" stroke-width="46" stroke-linecap="square" stroke-linejoin="bevel"/>
+  <path d="M112 126h288" stroke="#f0ebff" stroke-width="8" opacity=".7"/>
+  <g stroke-linecap="round">
+    <path d="M344 82v52M344 154v62" stroke="#65d7b0" stroke-width="8"/>
+    <rect x="330" y="134" width="28" height="25" rx="4" fill="#65d7b0"/>
+    <path d="M390 264v-47M390 315v-49" stroke="#ec7788" stroke-width="8"/>
+    <rect x="376" y="244" width="28" height="28" rx="4" fill="#ec7788"/>
+  </g>
 </svg>

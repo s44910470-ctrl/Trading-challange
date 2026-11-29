@@ -1405,3 +1405,51 @@ html:has(.marketing-site),body:has(.marketing-site){height:auto;min-height:100%;
  .market-visual-copy>span{font-size:6px}
  .market-visual-arrow{right:8px;bottom:9px;width:23px;height:23px}
 }
+
+
+/* Compact account performance header — replaces the large account card */
+.zt-topbar .account-chip,.account-menu{display:none!important}
+.broker-state-chip{white-space:nowrap;color:#8f9caf;font-size:8px;font-weight:800;letter-spacing:.08em}
+.terminal-pnl-strip{
+  height:42px;min-height:42px;display:grid;grid-template-columns:minmax(115px,1fr) auto auto minmax(120px,auto);
+  align-items:center;gap:15px;padding:0 18px;border-bottom:1px solid var(--line);
+  background:linear-gradient(90deg,#101827 0%,#0d141e 58%,#101827 100%);
+}
+.terminal-pnl-title{display:grid;gap:1px}
+.terminal-pnl-title span{color:#718197;font-size:7px;font-weight:800;letter-spacing:.14em}
+.terminal-pnl-title b{color:#cbd5e2;font-size:9px;letter-spacing:.08em}
+.terminal-pnl-strip>strong{font-size:14px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.terminal-pnl-strip>strong.positive{color:#27c99a}
+.terminal-pnl-strip>strong.negative{color:#f07179}
+.terminal-pnl-caption{color:#718197;font-size:7px;letter-spacing:.1em}
+.terminal-pnl-equity{display:grid;gap:1px;justify-items:end;padding-left:15px;border-left:1px solid #263347}
+.terminal-pnl-equity small{color:#718197;font-size:7px;letter-spacing:.12em}
+.terminal-pnl-equity b{color:#dce5f0;font-size:10px;font-variant-numeric:tabular-nums}
+@media(max-width:900px){
+  .broker-state-chip{display:none}
+  .terminal-pnl-strip{height:38px;min-height:38px;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;padding:0 12px}
+  .terminal-pnl-title span,.terminal-pnl-caption{display:none}
+  .terminal-pnl-title b{font-size:8px}
+  .terminal-pnl-strip>strong{font-size:13px}
+  .terminal-pnl-equity{padding-left:10px}
+  .terminal-pnl-equity small{font-size:6px}
+  .terminal-pnl-equity b{font-size:9px}
+  .account-summary-bar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.2fr) auto;gap:0;overflow:hidden;padding:0 6px}
+  .summary-free,.summary-credit,.summary-margin,.summary-level{display:none}
+  .summary-cell{min-width:0;padding:0 6px}
+  .summary-cell small{font-size:6px}
+  .summary-cell b{font-size:8px}
+  .summary-total{min-width:0}
+  .summary-total b{font-size:10px}
+  .close-all-button{margin-left:5px;padding:0 7px;white-space:nowrap}
+}
+@media(max-width:520px){
+  .terminal-pnl-strip{padding:0 9px;gap:8px}
+  .terminal-pnl-strip>strong{font-size:12px}
+  .terminal-pnl-equity{padding-left:8px}
+  .account-summary-bar{height:41px;min-height:41px;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.12fr) auto;padding:0 4px}
+  .summary-cell{padding:0 5px}
+  .summary-total{min-width:0}
+  .summary-total b{font-size:9px}
+  .close-all-button{height:24px;padding:0 6px;font-size:7px}
+}

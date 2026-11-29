@@ -1,0 +1,439 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  Activity, BarChart3, Bell, Check, ChevronDown, ChevronLeft, ChevronRight,
+  CircleHelp, Clock, Crosshair, Grid2X2, Heart, Info, LayoutGrid, Maximize2,
+  Menu, Minus, MoreHorizontal, PanelLeft, Plus, RefreshCw, Search, Settings,
+  Shield, SlidersHorizontal, Star, TrendingDown, TrendingUp, Wallet, X, Zap,
+  ChartCandlestick, ArrowDownRight, ArrowUpRight, Volume2
+} from "lucide-react";
+
+type Instrument={symbol:string;name:string;category:string;precision:number;leverage:number};
+type Quote={symbol:string;mid:number;bid:number;ask:number;spread:number;source:string;currency:string;market_state:string;price_as_of:string;received_at:string;is_stale:boolean};
+type Order={id:string;symbol:string;side:"BUY"|"SELL";order_type:"MARKET"|"LIMIT"|"STOP";status:"open"|"pending"|"closed"|"cancelled";lots:number;entry_price:number|null;trigger_price:number|null;exit_price:number|null;stop_loss:number|null;take_profit:number|null;realized_profit:number|null;floating_pnl:number|null;current_price:number|null;margin_used:number;created_at:string;opened_at:string|null;closed_at:string|null};
+type Alert={id:string;symbol:string;condition:"ABOVE"|"BELOW";target_price:number;status:"active"|"triggered"|"cancelled";created_at:string;triggered_at:string|null};
+type Account={display_name:string;currency:string;balance:number;credit:number;equity:number;free_margin:number;margin:number;margin_level:number;total_pnl:number;floating_pnl:number;trading_paused:boolean;leverage:number};
+type Preferences={watchlist_symbols:string[];active_symbol:string;timeframe:string;chart_layout:number;chart_slots:string[];order_mode:string};
+type TerminalState={account:Account;instruments:Instrument[];quotes:Quote[];orders:Order[];closed:Order[];alerts:Alert[];triggered_alert_ids:string[];preferences:Preferences;server_time:string};
+type PanelTab="open"|"pending"|"closed"|"alerts";
+type Category="Favorites"|"Forex"|"Stocks"|"Commodities"|"Indices"|"Crypto";
+
+const SUPABASE_URL=(process.env.NEXT_PUBLIC_SUPABASE_URL||"").replace(/\/$/,"");
+const API_KEY=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY||process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY||"";
+const API_URL=SUPABASE_URL+"/functions/v1/zuperior-terminal";
+const TIMEFRAMES=["1m","5m","15m","30m","1h","4h","1d","1w"];
+const CATEGORIES:Category[]=["Favorites","Forex","Stocks","Commodities","Indices","Crypto"];
+const DEFAULT_SLOTS=["EURUSD","GBPUSD","XAUUSD","BTCUSD"];
+const TV_SYMBOLS:Record<string,string>={
+  EURUSD:"OANDA:EURUSD",GBPUSD:"OANDA:GBPUSD",USDJPY:"OANDA:USDJPY",USDCHF:"OANDA:USDCHF",USDCAD:"OANDA:USDCAD",
+  AUDUSD:"OANDA:AUDUSD",NZDUSD:"OANDA:NZDUSD",EURGBP:"OANDA:EURGBP",EURJPY:"OANDA:EURJPY",GBPJPY:"OANDA:GBPJPY",
+  XAUUSD:"OANDA:XAUUSD",XAGUSD:"OANDA:XAGUSD",US30:"CAPITALCOM:US30",US500:"CAPITALCOM:US500",NAS100:"CAPITALCOM:US100",
+  GER40:"CAPITALCOM:DE40",UK100:"CAPITALCOM:UK100",JP225:"CAPITALCOM:JPN225",NIFTY50:"NSE:NIFTY",BANKNIFTY:"NSE:BANKNIFTY",
+  SENSEX:"BSE:SENSEX",BTCUSD:"BINANCE:BTCUSDT",ETHUSD:"BINANCE:ETHUSDT",SOLUSD:"BINANCE:SOLUSDT",XRPUSD:"BINANCE:XRPUSDT"
+};
+const tvSymbol=(symbol:string,category?:string)=>{
+  if(TV_SYMBOLS[symbol])return TV_SYMBOLS[symbol];
+  if(category==="Stocks")return "NASDAQ:"+symbol;
+  if(category==="Crypto")return "BINANCE:"+symbol.replace("USD","USDT");
+  if(category==="Forex")return "OANDA:"+symbol;
+  return symbol;
+};
+const cls=(...v:(string|false|null|undefined)[])=>v.filter(Boolean).join(" ");
+const money=(v:number|undefined|null,currency="USD")=>v==null||!Number.isFinite(v)?"—":new Intl.NumberFormat("en-US",{style:"currency",currency,minimumFractionDigits:2,maximumFractionDigits:2}).format(v);
+const fmt=(v:number|undefined|null,d=2)=>v==null||!Number.isFinite(v)?"—":Number(v).toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});
+const stamp=(s:string|null|undefined)=>s?new Date(s).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit",second:"2-digit"}):"—";
+
+async function api<T=any>(token:string,action:string,payload:Record<string,unknown>={}):Promise<T>{
+  if(!SUPABASE_URL.startsWith("https://")||!API_KEY)throw new Error("Demo backend is not configured. Check the GitHub Pages Supabase variables.");
+  const response=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"application/json","apikey":API_KEY,"x-demo-token":token},body:JSON.stringify({action,...payload}),cache:"no-store"});
+  const data=await response.json().catch(()=>({error:"The server returned an invalid response."}));
+  if(!response.ok)throw new Error(data.error||"Request failed ("+response.status+")");
+  return data as T;
+}
+
+function TradingChart({symbol,timeframe,theme="dark",selected,onSelect}:{symbol:string;timeframe:string;theme?:"dark"|"light";selected?:boolean;onSelect?:()=>void}){
+  const interval:Record<string,string>={"1m":"1","5m":"5","15m":"15","30m":"30","1h":"60","4h":"240","1d":"D","1w":"W"};
+  const instrumentTV=TV_SYMBOLS[symbol]||tvSymbol(symbol);
+  const src="https://www.tradingview.com/widgetembed/?symbol="+encodeURIComponent(instrumentTV)
+    +"&interval="+(interval[timeframe]||"1")+"&hidesidetoolbar=0&symboledit=0&saveimage=0&toolbarbg=0b1019&studies=[]&theme="+theme
+    +"&style=1&timezone=Asia%2FKolkata&withdateranges=1&hideideas=1&locale=en&allow_symbol_change=1";
+  return <div className={cls("tv-chart-shell",selected&&"chart-selected")} onClick={onSelect}>
+    <iframe title={symbol+" TradingView chart"} src={src} loading="lazy" allowFullScreen/>
+  </div>;
+}
+
+export default function ZuperiorTerminal(){
+  const [token,setToken]=useState("");
+  const [state,setState]=useState<TerminalState|null>(null);
+  const [loading,setLoading]=useState(true);
+  const [refreshing,setRefreshing]=useState(false);
+  const [error,setError]=useState("");
+  const [notice,setNotice]=useState("");
+  const [selectedSymbol,setSelectedSymbol]=useState("EURUSD");
+  const [category,setCategory]=useState<Category>("Favorites");
+  const [query,setQuery]=useState("");
+  const [timeframe,setTimeframe]=useState("1m");
+  const [layout,setLayout]=useState(1);
+  const [chartSlots,setChartSlots]=useState<string[]>(DEFAULT_SLOTS);
+  const [activeChart,setActiveChart]=useState(0);
+  const [orderMode,setOrderMode]=useState<"regular"|"one-click"|"risk-calculator">("regular");
+  const [orderType,setOrderType]=useState<"MARKET"|"LIMIT"|"STOP">("MARKET");
+  const [lots,setLots]=useState("0.01");
+  const [pendingPrice,setPendingPrice]=useState("");
+  const [stopLoss,setStopLoss]=useState("");
+  const [takeProfit,setTakeProfit]=useState("");
+  const [riskPercent,setRiskPercent]=useState("1");
+  const [riskDistance,setRiskDistance]=useState("10");
+  const [panelTab,setPanelTab]=useState<PanelTab>("open");
+  const [alertSymbol,setAlertSymbol]=useState("EURUSD");
+  const [alertPrice,setAlertPrice]=useState("");
+  const [alertCondition,setAlertCondition]=useState<"ABOVE"|"BELOW">("ABOVE");
+  const [showWatchlist,setShowWatchlist]=useState(false);
+  const [showTicket,setShowTicket]=useState(false);
+  const [showBottom,setShowBottom]=useState(true);
+  const [menuOpen,setMenuOpen]=useState(false);
+  const [expandedWatchlist,setExpandedWatchlist]=useState(true);
+  const [lastUpdated,setLastUpdated]=useState("");
+  const timer=useRef<ReturnType<typeof setInterval>|null>(null);
+  const initiated=useRef(false);
+
+  const selectedInstrument=useMemo(()=>state?.instruments.find(i=>i.symbol===selectedSymbol)||null,[state?.instruments,selectedSymbol]);
+  const quoteMap=useMemo(()=>new Map((state?.quotes||[]).map(q=>[q.symbol,q])),[state?.quotes]);
+  const selectedQuote=quoteMap.get(selectedSymbol)||null;
+  const favorites=state?.preferences?.watchlist_symbols||[];
+  const filteredInstruments=useMemo(()=>{
+    const q=query.trim().toLowerCase();
+    return (state?.instruments||[]).filter(i=>{
+      const inCategory=category==="Favorites"?favorites.includes(i.symbol):i.category===category;
+      return inCategory&&(!q||i.symbol.toLowerCase().includes(q)||i.name.toLowerCase().includes(q));
+    });
+  },[state?.instruments,category,favorites,query]);
+  const openOrders=(state?.orders||[]).filter(o=>o.status==="open");
+  const pendingOrders=(state?.orders||[]).filter(o=>o.status==="pending");
+  const totalPnl=state?.account.total_pnl||0;
+  const canTrade=Boolean(state?.account&&!state.account.trading_paused&&selectedQuote&&!selectedQuote.is_stale);
+  const suggestedLots=useMemo(()=>{
+    const equity=state?.account.equity||0;
+    const risk=Math.max(0,Number(riskPercent)||0)/100*equity;
+    const distance=Math.max(0,Number(riskDistance)||0);
+    const contract=selectedInstrument?.category==="Forex"?100000:selectedSymbol==="XAUUSD"?100:selectedSymbol==="XAGUSD"?5000:1;
+    if(!distance||!contract)return 0;
+    return Math.min(100,Math.max(0,Number((risk/(distance*contract)).toFixed(2))));
+  },[state?.account.equity,riskPercent,riskDistance,selectedInstrument,selectedSymbol]);
+
+  const refresh=useCallback(async(currentToken=token, symbols?:string[])=>{
+    if(!currentToken)return;
+    setRefreshing(true);
+    try{
+      const needed=symbols||[selectedSymbol,...favorites.slice(0,8),...chartSlots.slice(0,layout)];
+      const data=await api<TerminalState>(currentToken,"state",{symbols:[...new Set(needed)]});
+      setState(data);
+      setLastUpdated(new Date().toLocaleTimeString());
+      setError("");
+    }catch(e){
+      setError(e instanceof Error?e.message:"Could not load demo terminal");
+    }finally{setRefreshing(false);setLoading(false);}
+  },[token,selectedSymbol,favorites,chartSlots,layout]);
+
+  useEffect(()=>{
+    if(initiated.current)return;
+    initiated.current=true;
+    try{
+      let session=window.localStorage.getItem("zuperior-demo-session")||"";
+      if(session.length<32){
+        session=window.crypto.randomUUID().replace(/-/g,"")+window.crypto.randomUUID().replace(/-/g,"");
+        window.localStorage.setItem("zuperior-demo-session",session);
+      }
+      setToken(session);
+    }catch{
+      setError("This browser does not allow local storage. Enable site storage to create a demo session.");
+      setLoading(false);
+    }
+  },[]);
+
+  useEffect(()=>{
+    if(!token)return;
+    void refresh(token);
+    timer.current=window.setInterval(()=>void refresh(token),12000);
+    return()=>{if(timer.current)clearInterval(timer.current);};
+  },[token,refresh]);
+
+  useEffect(()=>{
+    if(!state)return;
+    const p=state.preferences;
+    if(p.active_symbol&&state.instruments.some(i=>i.symbol===p.active_symbol))setSelectedSymbol(p.active_symbol);
+    if(TIMEFRAMES.includes(p.timeframe))setTimeframe(p.timeframe);
+    if([1,2,4,8].includes(p.chart_layout))setLayout(p.chart_layout);
+    if(p.chart_slots?.length)setChartSlots(p.chart_slots);
+    if(["regular","one-click","risk-calculator"].includes(p.order_mode))setOrderMode(p.order_mode as any);
+  // Hydrate once from the first server snapshot.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[Boolean(state)]);
+
+  const notify=(message:string)=>{setNotice(message);window.setTimeout(()=>setNotice(""),3800);};
+  const send=async(action:string,payload:Record<string,unknown>={})=>{
+    if(!token)return;
+    setError("");
+    try{
+      const data=await api<any>(token,action,payload);
+      if(data.state)setState(data.state);
+      else if(data.account)setState(data as TerminalState);
+      if(action==="state")setState(data as TerminalState);
+      setLastUpdated(new Date().toLocaleTimeString());
+      return data;
+    }catch(e){
+      setError(e instanceof Error?e.message:"Action failed");
+      throw e;
+    }
+  };
+  const persistPreferences=(patch:Record<string,unknown>)=>{
+    if(!token)return;
+    const payload={
+      watchlist_symbols:patch.watchlist_symbols??favorites,
+      active_symbol:patch.active_symbol??selectedSymbol,
+      timeframe:patch.timeframe??timeframe,
+      chart_layout:patch.chart_layout??layout,
+      chart_slots:patch.chart_slots??chartSlots,
+      order_mode:patch.order_mode??orderMode
+    };
+    void send("save_preferences",payload).catch(()=>{});
+  };
+  const chooseInstrument=(symbol:string)=>{
+    setSelectedSymbol(symbol);setAlertSymbol(symbol);
+    setChartSlots(old=>{const next=[...old];next[activeChart]=symbol;return next;});
+    persistPreferences({active_symbol:symbol,chart_slots:chartSlots.map((s,i)=>i===activeChart?symbol:s)});
+    setShowWatchlist(false);
+  };
+  const toggleFavorite=(symbol:string)=>{
+    const next=favorites.includes(symbol)?favorites.filter(s=>s!==symbol):[...favorites,symbol];
+    persistPreferences({watchlist_symbols:next});
+    setState(old=>old?{...old,preferences:{...old.preferences,watchlist_symbols:next}}:old);
+  };
+  const chooseLayout=(value:number)=>{
+    const seed=[selectedSymbol,...chartSlots.filter(s=>s!==selectedSymbol)];
+    const next=seed.slice(0,value);
+    while(next.length<value)next.push((state?.instruments||[]).find(i=>!next.includes(i.symbol))?.symbol||"EURUSD");
+    setLayout(value);setChartSlots(next);persistPreferences({chart_layout:value,chart_slots:next});
+  };
+  const chooseTimeframe=(tf:string)=>{setTimeframe(tf);persistPreferences({timeframe:tf});};
+  const chooseMode=(mode:"regular"|"one-click"|"risk-calculator")=>{
+    if(mode==="one-click"&&!window.confirm("Enable One-Click Trading? Each Buy/Sell click will submit a demo order immediately without a confirmation step."))return;
+    setOrderMode(mode);persistPreferences({order_mode:mode});
+  };
+  const placeOrder=async(side:"BUY"|"SELL")=>{
+    if(!canTrade){setError(state?.account.trading_paused?"Kill Switch is active. Trading is paused.":"A fresh market quote is required before trading.");return;}
+    const actualLots=orderMode==="risk-calculator"&&suggestedLots>0?suggestedLots:Number(lots);
+    try{
+      const data=await send("order",{
+        symbol:selectedSymbol,side,order_type:orderType,lots:actualLots,
+        trigger_price:orderType==="MARKET"?null:(pendingPrice||null),
+        stop_loss:stopLoss||null,take_profit:takeProfit||null,
+      });
+      if(data?.state)setState(data.state);
+      notify(side+" "+selectedSymbol+" "+(orderType==="MARKET"?"position opened":"pending order placed")+" · "+actualLots.toFixed(2)+" lots");
+      setPanelTab(orderType==="MARKET"?"open":"pending");setShowTicket(false);
+    }catch{}
+  };
+  const closeOrder=(id:string)=>{void send("close_order",{order_id:id}).then(()=>notify("Position closed")).catch(()=>{});};
+  const cancelOrder=(id:string)=>{void send("cancel_order",{order_id:id}).then(()=>notify("Pending order cancelled")).catch(()=>{});};
+  const createAlert=async(e:React.FormEvent)=>{
+    e.preventDefault();
+    try{await send("create_alert",{symbol:alertSymbol,condition:alertCondition,target_price:Number(alertPrice)});setAlertPrice("");notify("Price alert created for "+alertSymbol);}
+    catch{}
+  };
+  const cancelAlert=(id:string)=>{void send("cancel_alert",{alert_id:id}).then(()=>notify("Alert cancelled")).catch(()=>{});};
+  const killSwitch=()=>{const next=!state?.account.trading_paused;void send("kill_switch",{paused:next}).then(()=>notify(next?"Kill Switch enabled · new orders paused":"Trading resumed")).catch(()=>{});};
+  const closeAll=()=>{if(!openOrders.length)return;if(!window.confirm("Close all "+openOrders.length+" open demo positions at the latest available indicative prices?"))return;void send("close_all").then(()=>notify("Close-all request completed")).catch(()=>{});};
+
+  const activeSlots=chartSlots.slice(0,layout);
+  const visibleOrders=panelTab==="open"?openOrders:panelTab==="pending"?pendingOrders:panelTab==="closed"?(state?.closed||[]):[];
+  const quoteText=(symbol:string,side:"bid"|"ask")=>fmt(quoteMap.get(symbol)?.[side],(state?.instruments.find(i=>i.symbol===symbol)?.precision??2));
+  const chartHeader=(symbol:string,index:number)=><div className="chart-panel-head">
+    <button className="chart-panel-symbol" onClick={()=>{setSelectedSymbol(symbol);setActiveChart(index);}}>{symbol}<ChevronDown size={13}/></button>
+    <span className={cls("chart-live-dot",quoteMap.get(symbol)?.is_stale?"stale":"")}/>
+    <span className={cls("chart-panel-change",(quoteMap.get(symbol)?.mid||0)>0?"positive":"")}>{quoteMap.get(symbol)?fmt(quoteMap.get(symbol)?.mid,state?.instruments.find(i=>i.symbol===symbol)?.precision??2):"—"}</span>
+    <button className="chart-panel-expand" onClick={()=>{setSelectedSymbol(symbol);setActiveChart(index);chooseLayout(1);}} aria-label="Expand chart"><Maximize2 size={13}/></button>
+  </div>;
+
+  if(loading&&!state)return <main className="terminal-loading"><div className="loading-brand"><Zap size={22}/><b>ZUPERIOR</b></div><div className="loading-line"/><span>Connecting to demo terminal…</span>{error&&<p>{error}</p>}</main>;
+
+  return <main className="zuperior-terminal">
+    <header className="zt-topbar">
+      <div className="zt-brand">
+        <div className="zt-brand-mark"><Zap size={19} fill="currentColor"/></div>
+        <div className="zt-brand-text"><b>ZUPERIOR</b><span>TRADING TERMINAL</span></div>
+      </div>
+      <button className="mobile-watchlist-toggle" onClick={()=>setShowWatchlist(v=>!v)} aria-label="Open watchlist"><PanelLeft size={18}/></button>
+      <div className="zt-top-search"><Search size={16}/><input value={query} onChange={e=>{setQuery(e.target.value);if(e.target.value)setCategory("Forex");}} placeholder="Search markets, symbols…"/><kbd>⌘ K</kbd></div>
+      <div className="zt-top-right">
+        <div className="connection-chip"><i/>{refreshing?"SYNCING":"CONNECTED"}</div>
+        <button className={cls("kill-switch",state?.account.trading_paused&&"active")} onClick={killSwitch}><Shield size={15}/>{state?.account.trading_paused?"Trading paused":"Kill Switch"}</button>
+        <button className="demo-account-chip" onClick={()=>setMenuOpen(v=>!v)}><span className="demo-avatar"><Zap size={15}/></span><span><b>Demo User</b><small>DEMO · USD</small></span><ChevronDown size={14}/></button>
+        <button className="mobile-menu-toggle" onClick={()=>setShowTicket(v=>!v)} aria-label="Open order ticket"><SlidersHorizontal size={18}/></button>
+      </div>
+    </header>
+
+    {menuOpen&&<div className="account-menu">
+      <div><small>TRADING ACCOUNT</small><b>Demo User · 10000 USD</b></div>
+      <button onClick={()=>{setMenuOpen(false);if(window.confirm("Reset this demo account to $10,000 and cancel active orders?"))void send("reset_demo").then(()=>notify("Demo account reset")).catch(()=>{});}}>Reset demo account</button>
+      <button onClick={()=>{setMenuOpen(false);setPanelTab("alerts");setShowBottom(true);}}>Price alerts</button>
+    </div>}
+
+    {(error||notice)&&<div className={cls("zt-toast",error?"error":"success")}>{error||notice}<button onClick={()=>{setError("");setNotice("");}}><X size={14}/></button></div>}
+
+    <div className="zt-workspace">
+      <aside className={cls("watchlist-panel",showWatchlist&&"mobile-open")}>
+        <div className="panel-title-row"><div><span className="overline">MARKET WATCH</span><h2>Instruments</h2></div><button className="icon-button" onClick={()=>setExpandedWatchlist(v=>!v)} aria-label="Collapse watchlist"><PanelLeft size={16}/></button></div>
+        <div className="watchlist-tabs">{CATEGORIES.map(c=><button key={c} onClick={()=>setCategory(c)} className={category===c?"active":""}>{c==="Favorites"?<Star size={12}/>:null}{c==="Favorites"?"Fav":c}</button>)}</div>
+        <div className="watchlist-search"><Search size={14}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Find instrument"/></div>
+        <div className="watchlist-columns"><span>SYMBOL</span><span>BID</span><span>ASK</span></div>
+        <div className="watchlist-list">
+          {filteredInstruments.map(i=>{
+            const q=quoteMap.get(i.symbol);
+            return <div key={i.symbol} className={cls("watchlist-row",selectedSymbol===i.symbol&&"selected")}>
+              <button className="watchlist-select" onClick={()=>chooseInstrument(i.symbol)}>
+                <span className={cls("asset-icon",i.category.toLowerCase())}>{i.symbol.slice(0,2)}</span>
+                <span className="asset-name"><b>{i.symbol}</b><small>{i.name}</small></span>
+              </button>
+              <span className="watch-price">{q?fmt(q.bid,i.precision):"—"}</span>
+              <span className="watch-price">{q?fmt(q.ask,i.precision):"—"}</span>
+              <button className={cls("watch-fav",favorites.includes(i.symbol)&&"is-fav")} onClick={()=>toggleFavorite(i.symbol)} aria-label="Toggle favorite"><Star size={12} fill={favorites.includes(i.symbol)?"currentColor":"none"}/></button>
+            </div>;
+          })}
+          {!filteredInstruments.length&&<div className="watch-empty">No instruments found</div>}
+        </div>
+        <div className="watchlist-foot"><span>{state?.instruments.length||0} instruments</span><span>Prices may be delayed</span></div>
+        {showWatchlist&&<button className="mobile-drawer-close" onClick={()=>setShowWatchlist(false)}><X size={18}/> Close watchlist</button>}
+      </aside>
+
+      <section className="terminal-main">
+        <div className="market-titlebar">
+          <div className="selected-market">
+            <div className="selected-market-icon">{selectedInstrument?.symbol.slice(0,2)||"FX"}</div>
+            <div><b>{selectedInstrument?.symbol||selectedSymbol}</b><small>{selectedInstrument?.name||"Select a market"} · {selectedInstrument?.category||"Market"}</small></div>
+            <span className={cls("market-status",selectedQuote?.is_stale?"delayed":"")}>{selectedQuote?.is_stale?"DELAYED":selectedQuote?"LIVE FEED":"NO QUOTE"}</span>
+          </div>
+          <div className="market-title-actions">
+            <div className="quick-price"><small>SELL</small><b className="sell-text">{selectedQuote?fmt(selectedQuote.bid,selectedInstrument?.precision??2):"—"}</b></div>
+            <div className="quick-price"><small>BUY</small><b className="buy-text">{selectedQuote?fmt(selectedQuote.ask,selectedInstrument?.precision??2):"—"}</b></div>
+            <button className="icon-button" onClick={()=>void refresh()} aria-label="Refresh market data"><RefreshCw size={15}/></button>
+          </div>
+        </div>
+        <div className="chart-toolbar">
+          <div className="chart-tool-left">
+            <span className="toolbar-label">CHARTS</span>
+            {[1,2,4,8].map(n=><button key={n} className={layout===n?"active":""} onClick={()=>chooseLayout(n)}>{n===1?<BarChart3 size={15}/>:n===2?<LayoutGrid size={15}/>:n===4?<Grid2X2 size={15}/>:<span className="eight-grid">8</span>}</button>)}
+            <span className="toolbar-divider"/>
+            <div className="timeframe-list">{TIMEFRAMES.map(tf=><button key={tf} className={timeframe===tf?"active":""} onClick={()=>chooseTimeframe(tf)}>{tf.toUpperCase()}</button>)}</div>
+          </div>
+          <div className="chart-tool-right"><span className="chart-provider">TRADINGVIEW</span><button className="icon-button" onClick={()=>void refresh()} title="Refresh"><RefreshCw size={14}/></button></div>
+        </div>
+        <div className={cls("chart-grid", "layout-"+layout)}>
+          {activeSlots.map((symbol,index)=><div className={cls("chart-panel",activeChart===index&&"active-chart")} key={index}>
+            {chartHeader(symbol,index)}
+            <TradingChart symbol={symbol} timeframe={timeframe} selected={activeChart===index} onSelect={()=>{setActiveChart(index);setSelectedSymbol(symbol);}}/>
+          </div>)}
+        </div>
+        <div className="chart-statusbar"><span><i className={cls("status-led",selectedQuote?.is_stale&&"stale")}/>{selectedQuote?.source||"Waiting for an indicative market quote"}</span><span>Last update {lastUpdated||"—"} · Account currency USD</span></div>
+      </section>
+
+      <aside className={cls("order-panel",showTicket&&"mobile-open")}>
+        <div className="order-panel-head"><div><span className="overline">ORDER TICKET</span><h2>New Order</h2></div><button className="icon-button mobile-ticket-close" onClick={()=>setShowTicket(false)}><X size={17}/></button><button className="icon-button" onClick={()=>{setLots("0.01");setStopLoss("");setTakeProfit("");setPendingPrice("");}} aria-label="Reset form"><RefreshCw size={15}/></button></div>
+        <div className="order-modes">
+          <button className={orderMode==="regular"?"active":""} onClick={()=>chooseMode("regular")}>Regular form</button>
+          <button className={orderMode==="one-click"?"active":""} onClick={()=>chooseMode("one-click")}>One-click</button>
+          <button className={orderMode==="risk-calculator"?"active":""} onClick={()=>chooseMode("risk-calculator")}>Risk calculator</button>
+        </div>
+        <div className="ticket-instrument"><span className="ticket-asset-mark">{selectedSymbol.slice(0,2)}</span><div><b>{selectedSymbol}</b><small>{selectedInstrument?.name||"Market instrument"}</small></div><span className="ticket-leverage">1:{selectedInstrument?.leverage||2000}</span></div>
+        <div className="bid-ask-box">
+          <div><small>SELL / BID</small><b className="sell-text">{selectedQuote?fmt(selectedQuote.bid,selectedInstrument?.precision??2):"—"}</b></div>
+          <span className="spread-value">{selectedQuote?fmt(selectedQuote.spread,selectedInstrument?.precision??2)+" spread":"Spread —"}</span>
+          <div><small>BUY / ASK</small><b className="buy-text">{selectedQuote?fmt(selectedQuote.ask,selectedInstrument?.precision??2):"—"}</b></div>
+        </div>
+        <div className="market-pending-tabs"><button className={orderType==="MARKET"?"active":""} onClick={()=>setOrderType("MARKET")}>Market</button><button className={orderType!=="MARKET"?"active":""} onClick={()=>setOrderType(orderType==="MARKET"?"LIMIT":orderType)} >Pending</button></div>
+        {orderType!=="MARKET"&&<div className="pending-type"><button className={orderType==="LIMIT"?"active":""} onClick={()=>setOrderType("LIMIT")}>Limit</button><button className={orderType==="STOP"?"active":""} onClick={()=>setOrderType("STOP")}>Stop</button></div>}
+        <div className="ticket-fields">
+          <label>VOLUME <span>LOTS</span><div className="stepper-input"><button onClick={()=>setLots(v=>String(Math.max(.01,Number(v)-.01).toFixed(2)))} aria-label="Decrease volume"><Minus size={13}/></button><input type="number" inputMode="decimal" min="0.01" max="100" step="0.01" value={lots} onChange={e=>setLots(e.target.value)}/><button onClick={()=>setLots(v=>String(Math.min(100,Number(v)+.01).toFixed(2)))} aria-label="Increase volume"><Plus size={13}/></button></div></label>
+          {orderType!=="MARKET"&&<label>PRICE<input type="number" step="any" value={pendingPrice} onChange={e=>setPendingPrice(e.target.value)} placeholder="Trigger price"/></label>}
+          <div className="ticket-input-row"><label>TAKE PROFIT <input type="number" step="any" value={takeProfit} onChange={e=>setTakeProfit(e.target.value)} placeholder="Optional"/></label><label>STOP LOSS <input type="number" step="any" value={stopLoss} onChange={e=>setStopLoss(e.target.value)} placeholder="Optional"/></label></div>
+        </div>
+        {orderMode==="risk-calculator"&&<div className="risk-calculator-box">
+          <div className="risk-calc-title"><Shield size={14}/> RISK CALCULATOR</div>
+          <div className="risk-calc-fields"><label>Risk %<input type="number" min="0.1" max="10" step="0.1" value={riskPercent} onChange={e=>setRiskPercent(e.target.value)}/></label><label>SL distance<input type="number" min="0.01" step="any" value={riskDistance} onChange={e=>setRiskDistance(e.target.value)}/></label></div>
+          <div className="risk-suggestion"><span>Suggested volume</span><b>{fmt(suggestedLots,2)} lots</b></div>
+        </div>}
+        <div className="ticket-info-grid"><div><small>EST. MARGIN</small><b>{selectedQuote&&selectedInstrument?money(selectedQuote.mid*selectedInstrument.contractSize*Number(orderMode==="risk-calculator"?suggestedLots:lots||0)/selectedInstrument.leverage):"—"}</b></div><div><small>FREE MARGIN</small><b>{money(state?.account.free_margin)}</b></div></div>
+        <div className="ticket-actions">
+          <button className="ticket-sell" disabled={!canTrade||!Number(lots)&&orderMode!=="risk-calculator"} onClick={()=>void placeOrder("SELL")}><span>Sell</span><b>{selectedQuote?fmt(selectedQuote.bid,selectedInstrument?.precision??2):"—"}</b></button>
+          <button className="ticket-buy" disabled={!canTrade||!Number(lots)&&orderMode!=="risk-calculator"} onClick={()=>void placeOrder("BUY")}><span>Buy</span><b>{selectedQuote?fmt(selectedQuote.ask,selectedInstrument?.precision??2):"—"}</b></button>
+        </div>
+        {orderMode==="one-click"&&<div className="one-click-warning"><Zap size={12}/> One-click is active. Price buttons submit orders immediately.</div>}
+        {state?.account.trading_paused&&<div className="trading-paused-note"><Shield size={13}/> Kill Switch is active. New orders are paused.</div>}
+        <div className="ticket-footer-note">Demo trading only · No real funds or broker execution</div>
+      </aside>
+    </div>
+
+    <section className={cls("bottom-terminal-panel",showBottom?"":"collapsed")}>
+      <div className="bottom-panel-top">
+        <div className="bottom-tabs">
+          {(["open","pending","closed","alerts"] as PanelTab[]).map(t=><button key={t} className={panelTab===t?"active":""} onClick={()=>{setPanelTab(t);setShowBottom(true);}}>
+            {t==="open"?"Open":t==="pending"?"Pending":t==="closed"?"Closed":"Alerts"}
+            <span>{t==="open"?openOrders.length:t==="pending"?pendingOrders.length:t==="closed"?(state?.closed.length||0):(state?.alerts.length||0)}</span>
+          </button>)}
+        </div>
+        <div className="bottom-panel-actions"><span className="bottom-panel-clock"><Clock size={12}/> {lastUpdated||"—"}</span><button className="icon-button" onClick={()=>setShowBottom(v=>!v)} aria-label="Toggle bottom panel">{showBottom?<ChevronDown size={16}/>:<ChevronRight size={16}/>}</button></div>
+      </div>
+      {showBottom&&<div className="bottom-panel-content">
+        {panelTab==="alerts"?<div className="alerts-panel">
+          <form className="alert-create-form" onSubmit={createAlert}>
+            <b>New price alert</b>
+            <select value={alertSymbol} onChange={e=>setAlertSymbol(e.target.value)}>{(state?.instruments||[]).map(i=><option key={i.symbol} value={i.symbol}>{i.symbol}</option>)}</select>
+            <select value={alertCondition} onChange={e=>setAlertCondition(e.target.value as any)}><option value="ABOVE">Crosses above</option><option value="BELOW">Crosses below</option></select>
+            <input type="number" step="any" required value={alertPrice} onChange={e=>setAlertPrice(e.target.value)} placeholder="Target price"/>
+            <button type="submit"><Plus size={14}/> Add alert</button>
+          </form>
+          <div className="alerts-list">{(state?.alerts||[]).map(a=><div className="alert-row" key={a.id}><span className={cls("alert-indicator",a.status)}/><b>{a.symbol}</b><span>{a.condition==="ABOVE"?"Above":"Below"} {fmt(a.target_price,4)}</span><span className={cls("alert-state",a.status)}>{a.status.toUpperCase()}</span>{a.status==="active"&&<button onClick={()=>cancelAlert(a.id)} aria-label="Cancel alert"><X size={14}/></button>}</div>)}{!state?.alerts.length&&<div className="panel-empty">No price alerts yet.</div>}</div>
+        </div>:<div className="orders-table-wrap"><table className="orders-table">
+          <thead><tr><th>SYMBOL</th><th>TYPE</th><th>VOLUME</th><th>OPEN PRICE</th><th>CURRENT / CLOSE</th><th>SL</th><th>TP</th><th>PROFIT (USD)</th><th>ACTION</th></tr></thead>
+          <tbody>
+            {(panelTab==="closed"?(state?.closed||[]):visibleOrders).map(o=>{
+              const pnl=panelTab==="closed"?o.realized_profit:o.floating_pnl;
+              return <tr key={o.id}>
+                <td><b>{o.symbol}</b><small className={o.side==="BUY"?"buy-text":"sell-text"}>{o.side}</small></td>
+                <td>{o.order_type}{o.status==="pending"?" · Pending":""}</td>
+                <td>{fmt(o.lots,2)}</td>
+                <td>{fmt(o.entry_price,4)}</td>
+                <td>{fmt(panelTab==="closed"?o.exit_price:o.current_price,4)}</td>
+                <td>{fmt(o.stop_loss,4)}</td>
+                <td>{fmt(o.take_profit,4)}</td>
+                <td className={cls("pnl-cell",pnl==null?"":pnl>=0?"positive":"negative")}>{pnl==null?"—":money(pnl)}</td>
+                <td>{o.status==="open"?<button className="close-order" onClick={()=>closeOrder(o.id)}>Close</button>:o.status==="pending"?<button className="cancel-order" onClick={()=>cancelOrder(o.id)}>Cancel</button>:<span className="muted-cell">Closed</span>}</td>
+              </tr>;
+            })}
+            {!((panelTab==="closed"?(state?.closed||[]):visibleOrders).length)&&<tr><td colSpan={9}><div className="panel-empty">No {panelTab} trades to display.</div></td></tr>}
+          </tbody>
+        </table></div>}
+      </div>}
+    </section>
+
+    <footer className="account-summary-bar">
+      <div className="summary-cell"><small>Equity</small><b>{money(state?.account.equity)}</b></div>
+      <div className="summary-cell"><small>Free Margin</small><b>{money(state?.account.free_margin)}</b></div>
+      <div className="summary-cell"><small>Balance</small><b>{money(state?.account.balance)}</b></div>
+      <div className="summary-cell"><small>Credit</small><b>{money(state?.account.credit)}</b></div>
+      <div className="summary-cell"><small>Margin</small><b>{money(state?.account.margin)}</b></div>
+      <div className="summary-cell"><small>Margin Level</small><b>{fmt(state?.account.margin_level,2)}%</b></div>
+      <div className="summary-cell summary-total"><small>Total P/L, USD</small><b className={totalPnl>=0?"positive":"negative"}>{totalPnl>=0?"+":""}{money(totalPnl)}</b></div>
+      <button className="close-all-button" disabled={!openOrders.length} onClick={closeAll}>Close all</button>
+    </footer>
+
+    <div className="mobile-bottom-nav">
+      <button onClick={()=>setShowWatchlist(v=>!v)}><PanelLeft size={17}/><span>Markets</span></button>
+      <button onClick={()=>setShowTicket(v=>!v)}><SlidersHorizontal size={17}/><span>Trade</span></button>
+      <button onClick={()=>setShowBottom(v=>!v)}><Activity size={17}/><span>Positions</span></button>
+      <button onClick={()=>{setPanelTab("alerts");setShowBottom(true);}}><Bell size={17}/><span>Alerts</span></button>
+      <button onClick={killSwitch}><Shield size={17}/><span>Pause</span></button>
+    </div>
+  </main>;
+}

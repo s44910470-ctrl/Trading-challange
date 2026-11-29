@@ -1612,3 +1612,103 @@ html:has(.marketing-site),body:has(.marketing-site){height:auto;min-height:100%;
     transition:none!important;
   }
 }
+
+
+/* Animated data visualisations — portfolio hero + equity curves */
+.hero-window-chart svg{overflow:visible}
+.hero-chart-area{
+  opacity:0;
+  transform-origin:center bottom;
+  animation:zu-chart-area-reveal 1.5s .9s ease-out forwards;
+}
+.hero-chart-line{
+  stroke-dasharray:1;
+  stroke-dashoffset:1;
+  animation:zu-chart-line-draw 2.25s .12s cubic-bezier(.22,.72,.18,1) forwards;
+  filter:drop-shadow(0 0 4px rgba(181,155,248,.18));
+}
+.hero-chart-end-glow{
+  fill:rgba(214,200,255,.16);
+  opacity:0;
+  transform-box:fill-box;
+  transform-origin:center;
+  animation:zu-chart-end-arrive .45s 2.15s ease-out forwards,zu-chart-end-pulse 2.4s 2.6s ease-in-out infinite;
+}
+.hero-chart-endpoint{
+  opacity:0;
+  transform-box:fill-box;
+  transform-origin:center;
+  animation:zu-chart-end-arrive .35s 2.2s cubic-bezier(.16,1,.3,1) forwards;
+}
+.equity-chart{overflow:visible}
+.equity-chart-gridline{
+  opacity:0;
+  animation:zu-chart-grid-reveal .65s .1s ease-out forwards;
+}
+.equity-chart-gridline:nth-child(2){animation-delay:.17s}
+.equity-chart-gridline:nth-child(3){animation-delay:.24s}
+.equity-chart-gridline:nth-child(4){animation-delay:.31s}
+.equity-chart-gridline:nth-child(5){animation-delay:.38s}
+.equity-chart-area{
+  opacity:0;
+  transform-origin:center bottom;
+  animation:zu-chart-area-reveal .85s .65s ease-out forwards;
+}
+.equity-chart-line{
+  stroke-dasharray:1;
+  stroke-dashoffset:1;
+  animation:zu-chart-line-draw 1.65s .12s cubic-bezier(.22,.72,.18,1) forwards;
+  filter:drop-shadow(0 0 4px rgba(165,138,246,.23));
+}
+.equity-chart-marker-halo{
+  fill:rgba(165,138,246,.15);
+  opacity:0;
+  transform-box:fill-box;
+  transform-origin:center;
+  animation:zu-chart-end-arrive .35s 1.7s ease-out forwards,zu-chart-end-pulse 2.6s 2.05s ease-in-out infinite;
+}
+.equity-chart-marker{
+  fill:#d7c8ff;
+  stroke:#a58af6;
+  stroke-width:2.5;
+  opacity:0;
+  transform-box:fill-box;
+  transform-origin:center;
+  animation:zu-chart-end-arrive .3s 1.72s cubic-bezier(.16,1,.3,1) forwards;
+}
+.equity-chart-legend>span i{animation:zu-chart-legend-pulse 2.8s ease-in-out infinite}
+.win-loss-bar i{transition:width 1s cubic-bezier(.22,.72,.18,1)}
+@keyframes zu-chart-line-draw{
+  to{stroke-dashoffset:0}
+}
+@keyframes zu-chart-area-reveal{
+  from{opacity:0;transform:scaleY(.18)}
+  to{opacity:1;transform:scaleY(1)}
+}
+@keyframes zu-chart-grid-reveal{
+  from{opacity:0;transform:translateY(4px)}
+  to{opacity:.11;transform:translateY(0)}
+}
+@keyframes zu-chart-end-arrive{
+  from{opacity:0;transform:scale(.2)}
+  to{opacity:1;transform:scale(1)}
+}
+@keyframes zu-chart-end-pulse{
+  0%,100%{opacity:.55;transform:scale(.82)}
+  50%{opacity:1;transform:scale(1.2)}
+}
+@keyframes zu-chart-legend-pulse{
+  0%,100%{filter:drop-shadow(0 0 1px rgba(165,138,246,.12))}
+  50%{filter:drop-shadow(0 0 6px rgba(165,138,246,.75))}
+}
+@media(prefers-reduced-motion:reduce){
+  .hero-chart-area,.hero-chart-line,.hero-chart-end-glow,.hero-chart-endpoint,
+  .equity-chart-gridline,.equity-chart-area,.equity-chart-line,
+  .equity-chart-marker-halo,.equity-chart-marker,.equity-chart-legend>span i{
+    animation:none!important;
+    opacity:1!important;
+    stroke-dashoffset:0!important;
+    transform:none!important;
+  }
+  .win-loss-bar i{transition:none!important}
+}

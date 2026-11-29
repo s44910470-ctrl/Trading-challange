@@ -293,7 +293,7 @@ export default function ZuperiorTerminal(){
       <button className="mobile-watchlist-toggle" onClick={()=>setShowWatchlist(v=>!v)} aria-label="Open watchlist"><PanelLeft size={18}/></button>
       <div className="zt-top-search"><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search markets, symbols…"/><kbd>⌘ K</kbd></div>
       <div className="zt-top-right">
-        <div className="connection-chip"><i/>{refreshing?"SYNCING":"CONNECTED"}</div>
+        <div className={cls("connection-chip",state?.market_data?.configured?"data-configured":"data-unconfigured")}><i/>{refreshing?"SYNCING":state?.market_data?.configured?"TWELVE DATA":"DATA KEY REQUIRED"}</div><span className="broker-state-chip">BROKER · NOT CONNECTED</span>
         <button className={cls("kill-switch",state?.account.trading_paused&&"active")} onClick={killSwitch}><Shield size={15}/>{state?.account.trading_paused?"Trading paused":"Kill Switch"}</button>
         <button className="account-chip" onClick={()=>setMenuOpen(v=>!v)}><span className="account-avatar"><Zap size={15}/></span><span><b>Paper Account</b><small>PAPER · USD</small></span><ChevronDown size={14}/></button>
         <button className="mobile-menu-toggle" onClick={()=>setShowTicket(v=>!v)} aria-label="Open order ticket"><SlidersHorizontal size={18}/></button>

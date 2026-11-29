@@ -197,11 +197,53 @@ async function getAccount(db:any, token:string) {
   if(insertError) throw insertError;
   return account;
 }
+async function saveQuote(db:any, quote:Quote) {
+  const {error}=await db.from("demo_quote_cache").upsert({
+    symbol:quote.symbol,mid:quote.mid,bid:quote.bid,ask:quote.ask,spread:quote.spread,
+    source:quote.source,provider:quote.provider,data_quality:quote.data_quality,
+    change_percent:quote.change_percent,day_high:quote.day_high,day_low:quote.day_low,volume:quote.volume,
+    currency:quote.currency,market_state:quote.market_state,price_as_of:quote.price_as_of,
+    received_at:quote.received_at,
+  },{onConflict:"symbol"});
+  if(error)throw error;
+}
+async function fetchCoinbaseQuote(db:any, instrument:Instrument):Promise<Quote|null> {
+  // Crypto catalogue entries carry Coinbase BASE-QUOTE product ids in their existing product mapping.
+  const productId=instrument.category==="Crypto"&&instrument.yahoo.includes("-")?instrument.yahoo:null;
+  if(!productId)return null;
+  try {
+    const response=await fetch("https://api.exchange.coinbase.com/products/"+encodeURIComponent(productId)+"/ticker",{
+      headers:{"Accept":"application/json","User-Agent":"ZuperiorTerminal/1.0"},
+      signal:AbortSignal.timeout(7000),
+    });
+    if(!response.ok)return null;
+    const data=await response.json();
+    const mid=Number(data?.price),rawBid=Number(data?.bid),rawAsk=Number(data?.ask);
+    if(!Number.isFinite(mid)||mid<=0||!Number.isFinite(rawBid)||!Number.isFinite(rawAsk)||rawBid<=0||rawAsk<rawBid)return null;
+    const asOf=Date.parse(String(data?.time||""));
+    if(!Number.isFinite(asOf))return null;
+    const received=new Date(),ageSeconds=(received.getTime()-asOf)/1000;
+    const isStale=ageSeconds < -30 || ageSeconds > 120;
+    const quote:Quote={
+      symbol:instrument.symbol,mid,bid:rawBid,ask:rawAsk,spread:rawAsk-rawBid,
+      source:"Coinbase Exchange · public REST ticker",provider:"Coinbase Exchange",
+      data_quality:isStale?"stale":"live",currency:"USD",market_state:"OPEN",
+      execution_available:!isStale,price_as_of:new Date(asOf).toISOString(),
+      received_at:received.toISOString(),is_stale:isStale,
+      change_percent:null,day_high:null,day_low:null,
+      volume:Number.isFinite(Number(data?.volume))?Number(data.volume):null,
+    };
+    await saveQuote(db,quote);
+    return quote;
+  } catch {
+    return null;
+  }
+}
 async function fetchMarketQuote(db:any, symbol:string):Promise<Quote|null> {
   const instrument=bySymbol.get(symbol);
   if(!instrument)return null;
   const {data:cached}=await db.from("demo_quote_cache").select("*").eq("symbol",symbol).maybeSingle();
-  // Snapshot polling is cached to protect provider credits. Streaming requires a separate licensed service.
+  // Snapshot polling is cached briefly to protect public/provider rate limits.
   if(cached && Date.now()-new Date(cached.received_at).getTime()<45000) {
     const bid=cached.bid==null?null:Number(cached.bid),ask=cached.ask==null?null:Number(cached.ask);
     return {...cached,bid,ask,spread:cached.spread==null?null:Number(cached.spread),
@@ -209,6 +251,10 @@ async function fetchMarketQuote(db:any, symbol:string):Promise<Quote|null> {
   }
   const apiKey=Deno.env.get("TWELVE_DATA_API_KEY")||"";
   if(!apiKey) {
+    if(instrument.category==="Crypto") {
+      const exchangeQuote=await fetchCoinbaseQuote(db,instrument);
+      if(exchangeQuote)return exchangeQuote;
+    }
     if(cached)return {...cached,bid:null,ask:null,spread:null,is_stale:true,data_quality:"stale",
       execution_available:false,source:"Market-data provider not configured · cached value"};
     return null;
@@ -254,16 +300,17 @@ async function fetchMarketQuote(db:any, symbol:string):Promise<Quote|null> {
       day_low:Number.isFinite(Number(data?.low))?Number(data.low):null,
       volume:Number.isFinite(Number(data?.volume))?Number(data.volume):null,
     };
-    const {error}=await db.from("demo_quote_cache").upsert({
-      symbol:quote.symbol,mid:quote.mid,bid:quote.bid,ask:quote.ask,spread:quote.spread,
-      source:quote.source,provider:quote.provider,data_quality:quote.data_quality,
-      change_percent:quote.change_percent,day_high:quote.day_high,day_low:quote.day_low,volume:quote.volume,
-      currency:quote.currency,market_state:quote.market_state,price_as_of:quote.price_as_of,
-      received_at:quote.received_at,
-    },{onConflict:"symbol"});
-    if(error)throw error;
+    if((!quote.execution_available||quote.is_stale)&&instrument.category==="Crypto") {
+      const exchangeQuote=await fetchCoinbaseQuote(db,instrument);
+      if(exchangeQuote)return exchangeQuote;
+    }
+    await saveQuote(db,quote);
     return quote;
   }catch(error){
+    if(instrument.category==="Crypto") {
+      const exchangeQuote=await fetchCoinbaseQuote(db,instrument);
+      if(exchangeQuote)return exchangeQuote;
+    }
     if(cached){
       const bid=cached.bid==null?null:Number(cached.bid),ask=cached.ask==null?null:Number(cached.ask);
       return {...cached,bid,ask,spread:cached.spread==null?null:Number(cached.spread),
@@ -377,7 +424,7 @@ async function loadState(db:any,account:any,symbols:string[]) {
     orders:enriched,closed:closedNow||[],alerts:alertsNow||[],
     triggered_alert_ids:triggered,
     preferences:prefs||{watchlist_symbols:defaultWatchlist,active_symbol:"EURUSD",timeframe:"1m",chart_layout:1,chart_slots:["EURUSD"],order_mode:"regular"},
-    market_data:{provider:"Twelve Data",configured:Boolean(Deno.env.get("TWELVE_DATA_API_KEY")),mode:"REST snapshots",streaming:false,quotes_with_execution:quotesList.filter((q:any)=>q?.execution_available).length,quotes_loaded:quoteMap.size},
+    market_data:{provider:"Twelve Data + Coinbase Exchange",configured:Boolean(Deno.env.get("TWELVE_DATA_API_KEY")),twelve_data_configured:Boolean(Deno.env.get("TWELVE_DATA_API_KEY")),crypto_fallback_available:true,mode:"REST snapshots",streaming:false,quotes_with_execution:quotesList.filter((q:any)=>q?.execution_available).length,quotes_loaded:quoteMap.size},
     server_time:new Date().toISOString(),
   };
 }
@@ -401,8 +448,8 @@ Deno.serve(async(req:Request)=>{
       const symbol=String(body.symbol||"").toUpperCase(),inst=bySymbol.get(symbol);
       if(!inst)return reply({error:"Instrument is not available in the market catalogue."},400);
       const quote=await fetchMarketQuote(db,symbol);
-      if(!quote||quote.is_stale)return reply({error:"A fresh Twelve Data quote is not available for "+symbol+". Configure TWELVE_DATA_API_KEY in Supabase Edge Function secrets."},503);
-      if(!quote.execution_available||quote.bid==null||quote.ask==null)return reply({error:"Twelve Data returned a mark price but no executable bid/ask for "+symbol+". Connect a broker quote feed for order execution."},409);
+      if(!quote||quote.is_stale)return reply({error:"A fresh market-data quote is not available for "+symbol+(inst.category==="Crypto"?". The public Coinbase Exchange feed may not list this product.":"; configure TWELVE_DATA_API_KEY in Supabase Edge Function secrets.")},503);
+      if(!quote.execution_available||quote.bid==null||quote.ask==null)return reply({error:quote.provider+" did not return a fresh executable bid/ask for "+symbol+"."},409);
       if(quote.market_state==="CLOSED")return reply({error:"The market is closed for "+symbol+"."},409);
       const side=String(body.side||"").toUpperCase(),type=String(body.order_type||"MARKET").toUpperCase();
       if(!["BUY","SELL"].includes(side)||!["MARKET","LIMIT","STOP"].includes(type))return reply({error:"Invalid order parameters."},400);

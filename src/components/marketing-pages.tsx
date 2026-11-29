@@ -23,14 +23,14 @@ export function MarketingShell({children,active}:{children:ReactNode;active?:str
         {nav.map(n=><Link key={n.href} href={n.href} className={active===n.label?"active":""}>{n.label}</Link>)}
       </nav>
       <div className="marketing-header-actions">
-        <Link href="/demo-trading/" className="header-secondary">Paper Account</Link><Link href="/contact/" className="header-secondary">Contact</Link>
+        <Link href="/account/" className="header-secondary">Paper Account</Link><Link href="/contact/" className="header-secondary">Contact</Link>
         <Link href="/terminal/" className="header-cta">Open Terminal <ArrowUpRight size={14}/></Link>
       </div>
       <details className="marketing-mobile-menu">
         <summary aria-label="Open menu"><Menu size={21}/></summary>
         <div className="marketing-mobile-menu-list">
           {nav.map(n=><Link key={n.href} href={n.href}>{n.label}</Link>)}
-          <Link href="/demo-trading/">Paper Account</Link>
+          <Link href="/account/">Paper Account</Link>
           <Link href="/contact/">Contact</Link>
           <Link href="/terminal/">Open Terminal</Link>
         </div>
@@ -41,12 +41,12 @@ export function MarketingShell({children,active}:{children:ReactNode;active?:str
       <div className="footer-main">
         <div className="footer-brand">
           <Link href="/" className="marketing-logo"><span className="marketing-logo-mark"><Zap size={19} fill="currentColor"/></span><span><b>ZUPERIOR</b><small>THINK SUPERIOR. TRADE ZUPERIOR.</small></span></Link>
-          <p>Explore global markets, practise with virtual funds and build confidence with a modern trading workspace.</p>
+          <p>Explore global markets, practise with a paper balance and build confidence with a modern trading workspace.</p>
           <span className="footer-demo-note">Zuperior Trading Workspace · Paper execution only</span>
         </div>
         <div className="footer-col"><b>Explore</b><Link href="/dashboard/">Dashboard</Link><Link href="/markets/">Markets</Link><Link href="/platforms/">Platforms</Link><Link href="/academy/">Learning Hub</Link><Link href="/why-zuperior/">Why Zuperior</Link></div>
         <div className="footer-col"><b>Tools</b><Link href="/tools/">Trading Calculators</Link><Link href="/tools/economic-calendar/">Economic Calendar</Link><Link href="/terminal/">Web Terminal</Link></div>
-        <div className="footer-col"><b>Accounts</b><Link href="/dashboard/">Dashboard</Link><Link href="/demo-trading/">Paper Account</Link><Link href="/terminal/">Start Paper Trading</Link><Link href="/partners/">Partners</Link><Link href="/contact/">Contact</Link></div>
+        <div className="footer-col"><b>Accounts</b><Link href="/dashboard/">Dashboard</Link><Link href="/account/">Paper Account</Link><Link href="/terminal/">Start Paper Trading</Link><Link href="/partners/">Partners</Link><Link href="/contact/">Contact</Link></div>
       </div>
       <div className="footer-bottom"><span>© 2026 Zuperior Trading Workspace</span><span>Market prices may be delayed. Trading is simulated; no real funds or broker orders.</span><div className="footer-legal-links"><a href="https://www.zuperior.com/terms-and-conditions" target="_blank" rel="noreferrer">Terms</a><a href="https://www.zuperior.com/privacy-policies" target="_blank" rel="noreferrer">Privacy</a><a href="https://www.zuperior.com/disclosure-notice" target="_blank" rel="noreferrer">Risk Disclosure</a><Link href="/contact/">Support <ArrowUpRight size={12}/></Link></div></div>
     </footer>
@@ -74,7 +74,7 @@ export function HomePage(){
             <span className="premium-kicker"><i/> THE NEXT-GENERATION TRADING WORKSPACE</span>
             <h1>See the market.<br/><em>Own your process.</em></h1>
             <p>Research global instruments, chart with precision and manage every virtual position from one focused trading environment.</p>
-            <div className="premium-hero-actions"><Link href="/demo-trading/" className="header-cta large">Start with $10,000 paper balance <ArrowUpRight size={16}/></Link><Link href="/terminal/" className="premium-secondary-link">Explore the terminal <ArrowRight size={15}/></Link></div>
+            <div className="premium-hero-actions"><Link href="/account/" className="header-cta large">Start with $10,000 paper balance <ArrowUpRight size={16}/></Link><Link href="/terminal/" className="premium-secondary-link">Explore the terminal <ArrowRight size={15}/></Link></div>
             <div className="premium-proof-row"><span><Check size={14}/> 123 market instruments</span><span><Check size={14}/> TradingView-powered charts</span><span><Check size={14}/> Virtual funds only</span></div>
           </div>
           <div className="premium-hero-visual">
@@ -134,7 +134,7 @@ export function HomePage(){
 
       <section className="premium-section premium-learn-section"><div className="marketing-container premium-learn-grid"><div className="premium-learn-art"><div className="learn-art-ring"/><div className="learn-art-number">01—05</div><BookOpen size={42}/><span>LEARN WITH STRUCTURE</span></div><div><span className="portal-eyebrow">THE LEARNING HUB</span><h2>Understand the market.<br/><em>Respect the risk.</em></h2><p>Short, practical lessons cover market structure, candlesticks, order types, position sizing and trade review. Test your understanding as you go.</p><Link href="/academy/" className="header-cta large">Explore the learning hub <ArrowUpRight size={15}/></Link></div></div></section>
 
-      <section className="premium-final-cta"><div className="marketing-container"><div><span className="portal-eyebrow">READY WHEN YOU ARE</span><h2>Make your next step<br/><em>a more informed one.</em></h2><p>Start in the virtual environment. Explore the terminal, practise with $10,000 in demo funds and review your own decisions.</p></div><div><Link href="/demo-trading/" className="header-cta large">Create your demo workspace <ArrowUpRight size={15}/></Link><small>No real funds. No broker execution. Virtual practice only.</small></div></div></section>
+      <section className="premium-final-cta"><div className="marketing-container"><div><span className="portal-eyebrow">READY WHEN YOU ARE</span><h2>Make your next step<br/><em>a more informed one.</em></h2><p>Explore the market-data workspace, practise with a $10,000 paper balance and review your own process.</p></div><div><Link href="/account/" className="header-cta large">Create your paper workspace <ArrowUpRight size={15}/></Link><small>No real funds. No broker execution. Virtual practice only.</small></div></div></section>
     </main>
   </MarketingShell>;
 }
@@ -169,22 +169,22 @@ export function WhyZuperiorPage(){
     <section className="section-pad"><div className="marketing-container"><SectionHeading eyebrow="THE ZUPERIOR APPROACH" title={<>Clarity. Control.<br/><em>Better preparation.</em></>} body="The official Zuperior experience highlights a web terminal, a broad market catalogue, smart tools and behaviour-focused trading controls."/ >
       <div className="why-grid"><FeatureCard icon={TrendingUp} title="Markets across asset classes" body="A single market list covering Forex, stocks, indices, commodities and crypto."/><FeatureCard icon={LineChart} title="Chart-led workflow" body="Integrated TradingView charting designed around multi-market analysis."/><FeatureCard icon={ShieldCheck} title="Kill Switch" body="Pause new paper orders with a single action when you need to regain control."/><FeatureCard icon={BellRing} title="Risk awareness" body="Estimate position sizing and keep account equity, free margin and open positions visible."/></div>
     </div></section>
-    <section className="section-pad muted-section"><div className="marketing-container"><div className="why-statement"><div className="why-statement-bolt"><Zap size={34} fill="currentColor"/></div><div><Eyebrow>THINK SUPERIOR. TRADE ZUPERIOR.</Eyebrow><h2>Make preparation<br/><em>part of every trade.</em></h2><p>Practise in a virtual account, review your decisions and become comfortable with the terminal before using any real-money platform elsewhere.</p><Link href="/demo-trading/" className="header-cta large">Open Paper Account <ArrowUpRight size={15}/></Link></div></div></div></section>
+    <section className="section-pad muted-section"><div className="marketing-container"><div className="why-statement"><div className="why-statement-bolt"><Zap size={34} fill="currentColor"/></div><div><Eyebrow>THINK SUPERIOR. TRADE ZUPERIOR.</Eyebrow><h2>Make preparation<br/><em>part of every trade.</em></h2><p>Practise in a virtual account, review your decisions and become comfortable with the terminal before using any real-money platform elsewhere.</p><Link href="/account/" className="header-cta large">Open Paper Account <ArrowUpRight size={15}/></Link></div></div></div></section>
   </MarketingShell>;
 }
 
-export function DemoTradingPage(){
+export function PaperAccountPage(){
   return <MarketingShell><PageHero eyebrow="ZUPERIOR PAPER ACCOUNT" title={<>Practise with virtual<br/><em>money. Learn with confidence.</em></>} description="Explore the market-data workspace with a $10,000 virtual paper balance. Orders remain simulated until a supported broker connection is configured." >
     <Link href="/terminal/" className="header-cta large">Open Paper Account <ArrowUpRight size={15}/></Link></PageHero>
-    <section className="section-pad"><div className="marketing-container"><div className="demo-benefit-grid"><FeatureCard icon={Wallet} title=" $10,000 paper balance" body="Start your paper workspace with a virtual account balance."/><FeatureCard icon={ShieldCheck} title="No financial risk" body="Orders and profit/loss are simulated. No deposit or withdrawal is possible."/><FeatureCard icon={Sparkles} title="Strategy tryouts" body="Practise different market ideas and review your order history."/><FeatureCard icon={LineChart} title="Live-style charts" body="TradingView chart embeds with timeframes and analysis tools."/></div>
-      <div className="demo-start-card"><div><Eyebrow>YOUR PAPER ACCOUNT</Eyebrow><h2>$10,000 <span>USD virtual</span></h2><p>Open the terminal and a paper account is created automatically in your browser session.</p></div><Link href="/terminal/" className="header-cta large">Start Paper Trading <ArrowUpRight size={15}/></Link></div>
+    <section className="section-pad"><div className="marketing-container"><div className="paper-benefit-grid"><FeatureCard icon={Wallet} title=" $10,000 paper balance" body="Start your paper workspace with a virtual account balance."/><FeatureCard icon={ShieldCheck} title="No financial risk" body="Orders and profit/loss are simulated. No deposit or withdrawal is possible."/><FeatureCard icon={Sparkles} title="Strategy tryouts" body="Practise different market ideas and review your order history."/><FeatureCard icon={LineChart} title="Live-style charts" body="TradingView chart embeds with timeframes and analysis tools."/></div>
+      <div className="paper-start-card"><div><Eyebrow>YOUR PAPER ACCOUNT</Eyebrow><h2>$10,000 <span>USD virtual</span></h2><p>Open the terminal and a paper account is created automatically in your browser session.</p></div><Link href="/terminal/" className="header-cta large">Start Paper Trading <ArrowUpRight size={15}/></Link></div>
     </div></section>
   </MarketingShell>;
 }
 
 export function ContactPage(){
   return <MarketingShell><PageHero eyebrow="CONTACT" title={<>We’re here to<br/><em>help you get started.</em></>} description="Questions about the trading workspace, market data or a technical issue? Reach out using the contact details below."/>
-    <section className="section-pad"><div className="marketing-container contact-grid"><div><Eyebrow>SUPPORT</Eyebrow><h2>Talk to the<br/><em>Zuperior team.</em></h2><p>This trading workspace is independently hosted. For issues with the trading workspace, use the repository link; for official Zuperior enquiries, use the official contact details.</p><div className="contact-card"><span>OFFICIAL ZUPERIOR EMAIL</span><a href="mailto:info@zuperior.com">info@zuperior.com <ArrowUpRight size={13}/></a><span>OFFICIAL WEBSITE</span><a href="https://www.zuperior.com/" target="_blank" rel="noreferrer">zuperior.com <ArrowUpRight size={13}/></a></div></div><div className="contact-card contact-repo"><div className="contact-symbol"><Zap size={21}/></div><h3>Website support</h3><p>Report a bug or review the source code for this demo replica.</p><a href="https://github.com/s44910470-ctrl/Trading-challange/issues" target="_blank" rel="noreferrer" className="header-cta">Open GitHub Issues <ArrowUpRight size={14}/></a></div></div></section>
+    <section className="section-pad"><div className="marketing-container contact-grid"><div><Eyebrow>SUPPORT</Eyebrow><h2>Talk to the<br/><em>Zuperior team.</em></h2><p>This trading workspace is independently hosted. For issues with the trading workspace, use the repository link; for official Zuperior enquiries, use the official contact details.</p><div className="contact-card"><span>OFFICIAL ZUPERIOR EMAIL</span><a href="mailto:info@zuperior.com">info@zuperior.com <ArrowUpRight size={13}/></a><span>OFFICIAL WEBSITE</span><a href="https://www.zuperior.com/" target="_blank" rel="noreferrer">zuperior.com <ArrowUpRight size={13}/></a></div></div><div className="contact-card contact-repo"><div className="contact-symbol"><Zap size={21}/></div><h3>Website support</h3><p>Report a bug or review the source code for this trading workspace.</p><a href="https://github.com/s44910470-ctrl/Trading-challange/issues" target="_blank" rel="noreferrer" className="header-cta">Open GitHub Issues <ArrowUpRight size={14}/></a></div></div></section>
   </MarketingShell>;
 }
 

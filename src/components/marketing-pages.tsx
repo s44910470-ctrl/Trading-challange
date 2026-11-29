@@ -46,7 +46,7 @@ export function MarketingShell({children,active}:{children:ReactNode;active?:str
         <div className="footer-col"><b>Tools</b><Link href="/tools/">Trading Calculators</Link><Link href="/tools/economic-calendar/">Economic Calendar</Link><Link href="/terminal/">Web Terminal</Link></div>
         <div className="footer-col"><b>Accounts</b><Link href="/demo-trading/">Demo Account</Link><Link href="/terminal/">Start Demo Trading</Link><Link href="/partners/">Partners</Link><Link href="/contact/">Contact</Link></div>
       </div>
-      <div className="footer-bottom"><span>© 2026 Zuperior Demo Experience</span><span>Market prices may be delayed. Trading is simulated; no real funds or broker orders.</span><Link href="/contact/">Support <ArrowUpRight size={12}/></Link></div>
+      <div className="footer-bottom"><span>© 2026 Zuperior Demo Experience</span><span>Market prices may be delayed. Trading is simulated; no real funds or broker orders.</span><div className="footer-legal-links"><a href="https://www.zuperior.com/terms-and-conditions" target="_blank" rel="noreferrer">Terms</a><a href="https://www.zuperior.com/privacy-policies" target="_blank" rel="noreferrer">Privacy</a><a href="https://www.zuperior.com/disclosure-notice" target="_blank" rel="noreferrer">Risk Disclosure</a><Link href="/contact/">Support <ArrowUpRight size={12}/></Link></div></div>
     </footer>
   </div>;
 }

@@ -2143,3 +2143,41 @@ html:has(.marketing-site),body:has(.marketing-site){height:auto;min-height:100%;
 @media(max-width:520px){
   .theme-toggle{width:25px;height:25px;flex:0 0 25px}
 }
+
+
+/* Ahum Patel Oil brand signature */
+.marketing-logo-mark{
+  border-color:rgba(51,200,242,.38);
+  background:linear-gradient(145deg,#48d7f5,#087fae);
+  color:#06121a;
+  box-shadow:0 7px 24px rgba(51,200,242,.18),inset 0 1px rgba(255,255,255,.28);
+}
+.marketing-logo b{font-size:15px;letter-spacing:.075em}
+.marketing-logo small{letter-spacing:.11em;color:#8aa5b8}
+.zt-brand-mark{
+  background:linear-gradient(145deg,#48d7f5,#087fae);
+  color:#06121a;
+  box-shadow:0 0 24px rgba(51,200,242,.18),inset 0 1px rgba(255,255,255,.25);
+}
+.zt-brand-mark::after{border-color:rgba(51,200,242,.38)}
+.zt-brand-mark svg{animation:zt-brand-drop 3.8s ease-in-out infinite}
+@keyframes zt-brand-drop{
+  0%,100%{transform:translateY(0) scale(1)}
+  50%{transform:translateY(-1px) scale(1.04)}
+}
+.loading-brand-mark{
+  border-color:rgba(51,200,242,.45);
+  background:linear-gradient(145deg,#48d7f5,#087fae);
+  color:#06121a;
+  box-shadow:0 0 38px rgba(51,200,242,.22),inset 0 1px rgba(255,255,255,.24);
+}
+@media(max-width:520px){
+  .marketing-logo{min-width:0}
+  .marketing-logo b{font-size:13px;letter-spacing:.06em}
+  .marketing-logo small{font-size:5.5px}
+  .zt-brand{width:auto;min-width:0}
+  .zt-brand-text b{font-size:12px;letter-spacing:.045em}
+}
+@media(prefers-reduced-motion:reduce){
+  .zt-brand-mark svg{animation:none!important}
+}

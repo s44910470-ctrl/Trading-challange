@@ -1,10 +1,10 @@
-# Zuperior — Global Trading Workspace
+# Ahum Patel Oil — Global Trading Workspace
 
-A responsive Zuperior-style trading website, market-data workspace and paper-trading environment. The public site, market explorer, dashboard, terminal, performance journal, tools and learning hub are hosted on GitHub Pages. All account balances and trades in this project are virtual.
+A responsive Ahum Patel Oil trading workspace, market-data workspace and paper-trading environment. The public site, market explorer, dashboard, terminal, performance journal, tools and learning hub are hosted on GitHub Pages. All account balances and trades in this project are virtual.
 
 ## Product
 
-- Premium public website with Home, Dashboard, Markets, Platforms, Tools, Academy, Partners, Why Zuperior, Paper Account and Contact pages.
+- Premium public website with Home, Dashboard, Markets, Platforms, Tools, Academy, Partners, About Ahum Patel Oil, Paper Account and Contact pages.
 - Responsive paper-trading terminal with TradingView charts, 1 / 2 / 4 / 8 chart layouts, searchable instruments, favorites and a compact order ticket.
 - 123 instrument catalogue across Forex, Stocks, Commodities, Indices and Crypto.
 - Market and pending LIMIT / STOP paper orders, optional Stop Loss / Take Profit, position P/L, close/cancel actions and account margin overview.
@@ -30,7 +30,7 @@ A responsive Zuperior-style trading website, market-data workspace and paper-tra
 
 | Route | Purpose |
 |---|---|
-| `/` | Premium Zuperior landing page and market pulse |
+| `/` | Ahum Patel Oil landing page and market pulse |
 | `/dashboard/` | Paper account overview and quick ticket |
 | `/dashboard/performance/` | Performance metrics and trade journal |
 | `/terminal/` | Full trading terminal with paper execution |

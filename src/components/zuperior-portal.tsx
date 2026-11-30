@@ -273,7 +273,7 @@ export function AccountDashboard({view="overview"}:{view?:"overview"|"performanc
     const rows=[["Symbol","Side","Lots","Entry","Exit","Realized P/L USD","Closed at"],...filteredHistory.map(o=>[o.symbol,o.side,o.lots,o.entry_price??"",o.exit_price??"",o.realized_profit??"",o.closed_at??""])];
     const csv=rows.map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\n");
     const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
-    const a=document.createElement("a");a.href=url;a.download="zuperior-trade-history.csv";a.click();URL.revokeObjectURL(url);
+    const a=document.createElement("a");a.href=url;a.download="ahum-patel-oil-trade-history.csv";a.click();URL.revokeObjectURL(url);
   };
   if(loading&&!state)return <div className="portal-loading"><div className="portal-loading-mark"><Zap size={22}/></div><span>Loading your trading workspace…</span></div>;
   if(view==="performance")return <div className="portal-dashboard">
@@ -294,7 +294,7 @@ export function AccountDashboard({view="overview"}:{view?:"overview"|"performanc
   </div>;
 
   return <div className="portal-dashboard">
-    <div className="portal-dashboard-header"><div><span className="portal-eyebrow">YOUR ZUPERIOR WORKSPACE</span><h1>Good to see you, <em>Trader.</em></h1><p>Your market snapshot, account health and active positions—all in one place.</p></div><div className="portal-head-actions"><span className="portal-status-pill"><i/> PAPER ACCOUNT</span><span className={cn("portal-status-pill",state?.market_data?.configured?"":"provider-required")}><i/> {state?.market_data?.configured?"DATA API CONNECTED":"DATA KEY REQUIRED"}</span><button className="portal-button ghost" onClick={()=>void refresh()}><RefreshCw size={14}/> {refreshing?"Syncing":"Refresh"}</button><Link href="/terminal/" className="portal-button primary">Open Terminal <ArrowUpRight size={14}/></Link></div></div>
+    <div className="portal-dashboard-header"><div><span className="portal-eyebrow">YOUR AHUM PATEL OIL WORKSPACE</span><h1>Good to see you, <em>Trader.</em></h1><p>Your market snapshot, account health and active positions—all in one place.</p></div><div className="portal-head-actions"><span className="portal-status-pill"><i/> PAPER ACCOUNT</span><span className={cn("portal-status-pill",state?.market_data?.configured?"":"provider-required")}><i/> {state?.market_data?.configured?"DATA API CONNECTED":"DATA KEY REQUIRED"}</span><button className="portal-button ghost" onClick={()=>void refresh()}><RefreshCw size={14}/> {refreshing?"Syncing":"Refresh"}</button><Link href="/terminal/" className="portal-button primary">Open Terminal <ArrowUpRight size={14}/></Link></div></div>
     {error&&<div className="portal-inline-error">{error}</div>}
     {toast&&<div className="portal-toast"><Check size={14}/>{toast}<button onClick={()=>setToast("")}><X size={13}/></button></div>}
     <section className="portal-overview-grid">
@@ -329,7 +329,7 @@ function Kpi({label,value,note,icon,positive}:{label:string;value:string;note:st
 export function SmartToolsSuite(){
   const [tab,setTab]=useState<"calculators"|"converter"|"analysis"|"news">("calculators");
   return <div className="smart-tools-suite">
-    <div className="smart-tools-heading"><div><span className="portal-eyebrow">ZUPERIOR EDGE</span><h2>Tools that make <em>thinking clearer.</em></h2><p>Calculate exposure, compare currencies and inspect independent chart analysis. No tool submits a trade on your behalf.</p></div></div>
+    <div className="smart-tools-heading"><div><span className="portal-eyebrow">AHUM PATEL OIL EDGE</span><h2>Tools that make <em>thinking clearer.</em></h2><p>Calculate exposure, compare currencies and inspect independent chart analysis. No tool submits a trade on your behalf.</p></div></div>
     <div className="smart-tool-tabs">
       <button className={tab==="calculators"?"active":""} onClick={()=>setTab("calculators")}><SlidersHorizontal size={14}/> Calculators</button>
       <button className={tab==="converter"?"active":""} onClick={()=>setTab("converter")}><RefreshCw size={14}/> Currency converter</button>

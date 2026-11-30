@@ -7,7 +7,7 @@ import {
   CircleHelp, Clock, Crosshair, Grid2X2, Heart, Info, LayoutGrid, Maximize2,
   Menu, Minus, MoreHorizontal, PanelLeft, Plus, RefreshCw, Search, Settings,
   Shield, SlidersHorizontal, Star, TrendingDown, TrendingUp, Wallet, X, Zap,
-  ChartCandlestick, ArrowDownRight, ArrowUpRight, Volume2, Sun, Moon
+  ChartCandlestick, ArrowDownRight, ArrowUpRight, Volume2, Sun, Moon, Droplet
 } from "lucide-react";
 
 type Instrument={symbol:string;name:string;category:string;precision:number;leverage:number;contractSize:number;quoteCurrency:string;conversionSymbol?:string;conversionInverted?:boolean};
@@ -320,13 +320,13 @@ export default function ZuperiorTerminal(){
     <button className="chart-panel-expand" onClick={()=>{setSelectedSymbol(symbol);setActiveChart(index);chooseLayout(1);}} aria-label="Expand chart"><Maximize2 size={13}/></button>
   </div>;
 
-  if(loading&&!state)return <main className="terminal-loading" role="status" aria-live="polite"><div className="loading-brand"><span className="loading-brand-mark"><Zap size={22} fill="currentColor"/></span><b>ZUPERIOR</b></div><div className="loading-terminal-caption">INSTITUTIONAL MARKET WORKSPACE</div><div className="loading-line"><i/></div><span>{error?"Connection needs attention":"Connecting to secure paper workspace…"}</span><div className="loading-skeleton-row"><i/><i/><i/></div>{error&&<p>{error}</p>}</main>;
+  if(loading&&!state)return <main className="terminal-loading" role="status" aria-live="polite"><div className="loading-brand"><span className="loading-brand-mark"><Droplet size={22} fill="currentColor"/></span><b>AHUM PATEL OIL</b></div><div className="loading-terminal-caption">INSTITUTIONAL MARKET WORKSPACE</div><div className="loading-line"><i/></div><span>{error?"Connection needs attention":"Connecting to secure paper workspace…"}</span><div className="loading-skeleton-row"><i/><i/><i/></div>{error&&<p>{error}</p>}</main>;
 
   return <main className="zuperior-terminal" data-theme={theme}>
     <header className="zt-topbar">
-      <Link href="/" className="zt-brand" aria-label="Back to Zuperior home">
-        <div className="zt-brand-mark"><Zap size={19} fill="currentColor"/></div>
-        <div className="zt-brand-text"><b>ZUPERIOR</b><span>TRADING TERMINAL</span></div>
+      <Link href="/" className="zt-brand" aria-label="Back to Ahum Patel Oil home">
+        <div className="zt-brand-mark"><Droplet size={19} fill="currentColor"/></div>
+        <div className="zt-brand-text"><b>AHUM PATEL OIL</b><span>TRADING TERMINAL</span></div>
       </Link>
       <button className="mobile-watchlist-toggle" onClick={()=>setShowWatchlist(v=>!v)} aria-label="Open watchlist"><PanelLeft size={18}/></button>
       <div className="zt-top-search"><Search size={16}/><input ref={searchRef} value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search markets, symbols…" aria-label="Search instruments and markets"/><kbd>⌘ / Ctrl K</kbd></div>

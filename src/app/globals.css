@@ -2181,3 +2181,37 @@ html:has(.marketing-site),body:has(.marketing-site){height:auto;min-height:100%;
 @media(prefers-reduced-motion:reduce){
   .zt-brand-mark svg{animation:none!important}
 }
+
+
+/* Restore Zuperior purple lightning identity */
+.marketing-logo-mark{
+  border-color:#9c7ae35c;
+  background:linear-gradient(145deg,#a48af3,#5e43a9);
+  color:#fff;
+  box-shadow:0 7px 23px #8d6ae52a;
+}
+.marketing-logo b{font-size:18px;letter-spacing:.1em}
+.marketing-logo small{color:#8794a9;letter-spacing:.13em}
+.zt-brand-mark{
+  background:linear-gradient(145deg,#aa8bf7,#5a3aad);
+  color:#fff;
+  box-shadow:0 0 24px rgba(132,100,227,.2),inset 0 1px rgba(255,255,255,.2);
+}
+.zt-brand-mark::after{border-color:rgba(172,143,255,.38)}
+.zt-brand-mark svg{animation:zt-brand-zap 3.8s ease-in-out infinite}
+.loading-brand-mark{
+  border-color:rgba(173,152,255,.48);
+  background:linear-gradient(145deg,#a98afa,#5636a7);
+  color:#fff;
+  box-shadow:0 0 38px rgba(142,104,235,.28),inset 0 1px rgba(255,255,255,.2);
+}
+@keyframes zt-brand-zap{
+  0%,100%{transform:translateY(0) rotate(0deg)}
+  50%{transform:translateY(-1.5px) rotate(-4deg)}
+}
+@media(max-width:520px){
+  .marketing-logo b{font-size:16px;letter-spacing:.06em}
+}
+@media(prefers-reduced-motion:reduce){
+  .zt-brand-mark svg{animation:none!important}
+}

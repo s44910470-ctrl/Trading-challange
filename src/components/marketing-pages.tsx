@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Activity, ArrowRight, ArrowUpRight, BarChart3, BellRing, CalendarDays, Check, ChevronRight, Clock, Gauge, Globe2, LayoutGrid, LineChart, Menu, BookOpen, RefreshCw, ShieldCheck, SlidersHorizontal, Smartphone, Sparkles, TrendingUp, Coins, ChartCandlestick, Wallet, Zap, Droplet } from "lucide-react";
+import { Activity, ArrowRight, ArrowUpRight, BarChart3, BellRing, CalendarDays, Check, ChevronRight, Clock, Gauge, Globe2, LayoutGrid, LineChart, Menu, BookOpen, RefreshCw, ShieldCheck, SlidersHorizontal, Smartphone, Sparkles, TrendingUp, Coins, ChartCandlestick, Wallet, Zap } from "lucide-react";
 import type { ReactNode } from "react";
 import { MarketExplorer, MarketPulseRail } from "@/components/zuperior-portal";
 
@@ -16,7 +16,7 @@ export function MarketingShell({children,active}:{children:ReactNode;active?:str
   return <div className="marketing-site">
     <header className="marketing-header">
       <Link href="/" className="marketing-logo" aria-label="Zuperior home">
-        <span className="marketing-logo-mark"><Droplet size={20} fill="currentColor"/></span>
+        <span className="marketing-logo-mark"><Zap size={20} fill="currentColor"/></span>
         <span><b>ZUPERIOR</b><small>THINK SUPERIOR. TRADE ZUPERIOR.</small></span>
       </Link>
       <nav className="marketing-nav">
@@ -40,7 +40,7 @@ export function MarketingShell({children,active}:{children:ReactNode;active?:str
     <footer className="marketing-footer">
       <div className="footer-main">
         <div className="footer-brand">
-          <Link href="/" className="marketing-logo"><span className="marketing-logo-mark"><Droplet size={19} fill="currentColor"/></span><span><b>ZUPERIOR</b><small>THINK SUPERIOR. TRADE ZUPERIOR.</small></span></Link>
+          <Link href="/" className="marketing-logo"><span className="marketing-logo-mark"><Zap size={19} fill="currentColor"/></span><span><b>ZUPERIOR</b><small>THINK SUPERIOR. TRADE ZUPERIOR.</small></span></Link>
           <p>Explore global markets, practise with a paper balance and build confidence with a modern trading workspace.</p>
           <span className="footer-paper-note">Zuperior Trading Workspace · Paper execution only</span>
         </div>
@@ -213,7 +213,7 @@ export function ContactPage(){
   return <MarketingShell><PageHero eyebrow="CONTACT" title={<>Connect with<br/><em>Zuperior.</em></>} description="For support with this website, the paper-trading workspace or its market-data experience, use the support channel below."/>
     <section className="section-pad"><div className="marketing-container contact-grid">
       <div><Eyebrow>COMPANY SUPPORT</Eyebrow><h2>How can we<br/><em>help you?</em></h2><p>Public company email and phone details have not been added to this website yet. Technical issues with this workspace can be reported through the project support page.</p><div className="contact-card"><span>PROJECT SUPPORT</span><a href="https://github.com/s44910470-ctrl/Trading-challange/issues" target="_blank" rel="noreferrer">Open support issues <ArrowUpRight size={13}/></a></div></div>
-      <div className="contact-card contact-repo"><div className="contact-symbol"><Droplet size={21}/></div><h3>Zuperior workspace</h3><p>Market information and paper-trading tools. All orders on this website are simulated.</p><Link href="/terminal/" className="header-cta">Open Trading Terminal <ArrowUpRight size={14}/></Link></div>
+      <div className="contact-card contact-repo"><div className="contact-symbol"><Zap size={21}/></div><h3>Zuperior workspace</h3><p>Market information and paper-trading tools. All orders on this website are simulated.</p><Link href="/terminal/" className="header-cta">Open Trading Terminal <ArrowUpRight size={14}/></Link></div>
     </div></section>
   </MarketingShell>;
 }
